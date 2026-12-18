@@ -1,4 +1,8 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Tests read the database (setup/cleanup). .env.local wins over .env; values already in the environment win over both.
+for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
 
 // E2E runs against `next dev` with VERIFY_MN_MODE=mock (set in .env.local / .env.test). Browsers are installed
 // on first use with `npx playwright install chromium`.

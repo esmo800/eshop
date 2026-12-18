@@ -11,7 +11,9 @@ import { getAdminOrder } from "@/server/orders";
 
 // Every action re-checks the admin role: server actions are public endpoints.
 
-const cents = z.number().int().min(0).max(100_000_00);
+const mnt = z.number().int().min(0).max(100_000_000);
+/** Server actions are public endpoints: TypeScript types are not checked at runtime, so ids are. */
+const Id = z.number().int().positive();
 const ProductInput = z.object({
   id: z.number().int().optional(),
   name: z.string().trim().min(1, "Product name is required").max(200),
@@ -38,8 +40,8 @@ const ProductInput = z.object({
         sku: z.string().trim().min(1, "Every variant needs a SKU").max(64),
         color: z.string().trim().max(100),
         size: z.string().trim().max(20),
-        priceMnt: cents.min(1, "Every variant needs a price"),
-        compareAtMnt: cents.optional(),
+        priceMnt: mnt.min(1, "Every variant needs a price"),
+        compareAtMnt: mnt.optional(),
         stock: z.number().int().min(0).max(1_000_000),
         lowStockThreshold: z.number().int().min(0).max(10_000),
       }),
@@ -134,14 +136,14 @@ class UserError extends Error {}
 
 export async function setProductStatus(id: number, status: s.ProductStatus) {
   await requireAdmin();
-  await db.update(s.products).set({ status: z.enum(s.PRODUCT_STATUSES).parse(status), updatedAt: new Date() }).where(eq(s.products.id, id));
+  await db.update(s.products).set({ status: z.enum(s.PRODUCT_STATUSES).parse(status), updatedAt: new Date() }).where(eq(s.products.id, Id.parse(id)));
   updateTag("products");
 }
 
 export async function setVariantStock(variantId: number, stock: number) {
   await requireAdmin();
   const n = z.number().int().min(0).max(1_000_000).parse(stock);
-  const [v] = await db.update(s.productVariants).set({ stock: n }).where(eq(s.productVariants.id, variantId)).returning({ sku: s.productVariants.sku });
+  const [v] = await db.update(s.productVariants).set({ stock: n }).where(eq(s.productVariants.id, Id.parse(variantId))).returning({ sku: s.productVariants.sku });
   if (!v) throw new Error("Variant not found");
   updateTag("products");
 }
@@ -159,6 +161,7 @@ const OrderUpdate = z.object({
  */
 export async function updateOrder(orderId: number, input: z.infer<typeof OrderUpdate>) {
   const admin = await requireAdmin();
+  orderId = Id.parse(orderId);
   const u = OrderUpdate.parse(input);
   const changed = await db.transaction(async (tx) => {
     const [before] = await tx.select({ status: s.orders.status }).from(s.orders).where(eq(s.orders.id, orderId)).for("update");
@@ -179,7 +182,7 @@ export async function updateOrder(orderId: number, input: z.infer<typeof OrderUp
 
 /** Re-sends the order confirmation. Resolves to an error message, or null once sent. */
 export async function resendConfirmation(orderId: number) {
-  const order = await getAdminOrder(String(orderId)); // checks the admin role
+  const order = await getAdminOrder(String(Id.parse(orderId))); // checks the admin role
   if (!order) throw new Error("Order not found");
   if (order.status === "pending") return "This order hasn’t been paid yet.";
   return sendOrderEmail("confirmation", order);

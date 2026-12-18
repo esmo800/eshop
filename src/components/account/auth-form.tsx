@@ -9,32 +9,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
+import { safeNext } from "@/lib/safe-next";
 
 // method="post" so that even a no-JS submit never puts credentials in the URL.
 
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: "Wrong email or password.",
-  user_already_exists: "An account with this email already exists. Sign in instead.",
-  weak_password: "Choose a stronger password (at least 8 characters).",
+  invalid_credentials: "Имэйл эсвэл нууц үг буруу байна.",
+  user_already_exists: "Энэ имэйлээр бүртгэл аль хэдийн үүссэн байна. Нэвтэрнэ үү.",
+  weak_password: "Илүү хүчтэй нууц үг сонгоно уу (8-аас доошгүй тэмдэгт).",
   // Raw Better Auth codes (the SDK keeps them on `error.error.code`).
-  INVALID_OTP: "That code isn’t right. Check the email and try again.",
-  OTP_EXPIRED: "That code has expired. Send a new one.",
-  TOO_MANY_ATTEMPTS: "Too many tries with that code. Send a new one.",
+  INVALID_OTP: "Код буруу байна. Имэйлээ шалгаад дахин оролдоно уу.",
+  OTP_EXPIRED: "Кодын хугацаа дууссан байна. Шинэ код авна уу.",
+  TOO_MANY_ATTEMPTS: "Хэт олон удаа оролдлоо. Шинэ код авна уу.",
 };
 
 function errorMessage(error: unknown) {
   if (isAuthError(error)) {
     const raw = (error as { error?: { code?: string } }).error?.code;
-    return MESSAGES[error.code ?? ""] ?? MESSAGES[raw ?? ""] ?? error.message;
+    return MESSAGES[error.code ?? ""] ?? MESSAGES[raw ?? ""] ?? "Алдаа гарлаа. Дахин оролдоно уу.";
   }
-  return "Something went wrong. Please try again.";
+  return "Алдаа гарлаа. Дахин оролдоно уу.";
 }
 
 // Google sign-in is finished by proxy.ts, which matches any path that carries Neon's session verifier.
 const AFTER_AUTH = "/account";
 
-/** `?next=` from the URL, if it's a path on this site (`//host` and `/\host` would leave it). */
-const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : null);
 
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const signUp = mode === "sign-up";
@@ -83,35 +82,35 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         onClick={google}
       >
         <GoogleIcon />
-        {pending === "google" ? "Redirecting to Google…" : "Continue with Google"}
+        {pending === "google" ? "Google руу шилжиж байна…" : "Google-ээр үргэлжлүүлэх"}
       </Button>
 
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        or with email
+        эсвэл имэйлээр
         <span className="h-px flex-1 bg-border" />
       </div>
 
       <form method="post" className="space-y-4" onSubmit={submit}>
         {signUp && (
           <div className="space-y-2">
-            <Label htmlFor="name">Full name</Label>
+            <Label htmlFor="name">Овог нэр</Label>
             <Input id="name" name="name" autoComplete="name" required className="h-11" />
           </div>
         )}
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">Имэйл</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required className="h-11" />
         </div>
         <div className="space-y-2">
           <div className="flex items-baseline justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">Нууц үг</Label>
             {!signUp && (
               <Link
                 href="/auth/forgot-password"
                 className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
-                Forgot password?
+                Нууц үгээ мартсан уу?
               </Link>
             )}
           </div>
@@ -124,7 +123,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             required
             className="h-11"
           />
-          {signUp && <p className="text-xs text-muted-foreground">At least 8 characters.</p>}
+          {signUp && <p className="text-xs text-muted-foreground">8-аас доошгүй тэмдэгт.</p>}
         </div>
         {error && (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -132,17 +131,17 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           </p>
         )}
         <Button type="submit" className="h-12 w-full rounded-full" disabled={pending !== null}>
-          {pending === "email" ? (signUp ? "Creating account…" : "Signing in…") : signUp ? "Create account" : "Sign in"}
+          {pending === "email" ? (signUp ? "Бүртгэл үүсгэж байна…" : "Нэвтэрч байна…") : signUp ? "Бүртгүүлэх" : "Нэвтрэх"}
         </Button>
       </form>
 
       <p className="text-center text-sm text-muted-foreground">
-        {signUp ? "Already have an account? " : "New to Maison? "}
+        {signUp ? "Бүртгэлтэй юу? " : "Maison-д шинэ үү? "}
         <Link
           href={next ? `${switchTo}?next=${encodeURIComponent(next)}` : switchTo}
           className="font-medium text-foreground underline underline-offset-4"
         >
-          {signUp ? "Sign in" : "Create an account"}
+          {signUp ? "Нэвтрэх" : "Бүртгэл үүсгэх"}
         </Link>
       </p>
     </div>
@@ -170,7 +169,7 @@ export function ForgotPasswordForm() {
     run(async () => {
       await authClient.forgetPassword.emailOtp({ email: to });
       setEmail(to);
-      toast(`We sent a code to ${to}`);
+      toast(`${to} хаяг руу код илгээлээ`);
     });
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -191,22 +190,22 @@ export function ForgotPasswordForm() {
     <form method="post" className="space-y-4" onSubmit={submit}>
       {!email ? (
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">Имэйл</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required className="h-11" />
         </div>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Enter the code we emailed to <span className="font-medium text-foreground">{email}</span> and choose a new password.
+            <span className="font-medium text-foreground">{email}</span> хаяг руу илгээсэн кодыг оруулж, шинэ нууц үгээ сонгоно уу.
           </p>
           <div className="space-y-2">
-            <Label htmlFor="otp">Code</Label>
+            <Label htmlFor="otp">Код</Label>
             <Input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code" required className="h-11 tracking-widest" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">New password</Label>
+            <Label htmlFor="password">Шинэ нууц үг</Label>
             <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required className="h-11" />
-            <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+            <p className="text-xs text-muted-foreground">8-аас доошгүй тэмдэгт.</p>
           </div>
         </>
       )}
@@ -216,21 +215,21 @@ export function ForgotPasswordForm() {
         </p>
       )}
       <Button type="submit" className="h-12 w-full rounded-full" disabled={pending}>
-        {!email ? (pending ? "Sending code…" : "Send reset code") : pending ? "Updating…" : "Reset password"}
+        {!email ? (pending ? "Код илгээж байна…" : "Код авах") : pending ? "Шинэчилж байна…" : "Нууц үг шинэчлэх"}
       </Button>
       <p className="flex justify-center gap-4 text-sm text-muted-foreground">
         {email ? (
           <>
             <button type="button" disabled={pending} className="underline underline-offset-4 hover:text-foreground" onClick={() => sendCode(email)}>
-              Resend code
+              Код дахин авах
             </button>
             <button type="button" disabled={pending} className="underline underline-offset-4 hover:text-foreground" onClick={() => { setEmail(null); setError(null); }}>
-              Use another email
+              Өөр имэйл ашиглах
             </button>
           </>
         ) : (
           <Link href="/auth/sign-in" className="font-medium text-foreground underline underline-offset-4">
-            Back to sign in
+            Нэвтрэх хуудас руу буцах
           </Link>
         )}
       </p>

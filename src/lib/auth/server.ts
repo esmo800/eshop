@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createNeonAuth } from "@neon/auth/next/server";
 
@@ -23,8 +23,9 @@ export async function requireUser() {
   return user;
 }
 
+/** Signed-out → sign-in. Signed-in non-admins get a 404, so the admin area doesn't reveal that it exists. */
 export async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "admin") redirect("/");
+  if (user.role !== "admin") notFound();
   return user;
 }

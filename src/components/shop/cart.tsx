@@ -1,18 +1,14 @@
 "use client";
 
-import { useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Loader2Icon, LockIcon, MinusIcon, PlusIcon, RotateCcwIcon, ShoppingBagIcon, TruckIcon, XIcon } from "lucide-react";
+import { LockIcon, MinusIcon, PlusIcon, RotateCcwIcon, ShoppingBagIcon, TruckIcon, XIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "sonner";
 import { FREE_SHIPPING_MNT, STANDARD_SHIPPING_MNT } from "@/lib/catalog";
 import { cn, formatPrice } from "@/lib/utils";
 import { vatIncluded } from "@/lib/config";
-import { startCheckout } from "@/server/cart";
 import { useCartDetails, useStore } from "./store";
 
 type Line = ReturnType<typeof useCartDetails>["lines"][number];
@@ -96,23 +92,12 @@ export function CartLineItem({ line, onNavigate, large }: { line: Line; onNaviga
 }
 
 function CheckoutButton({ className, children }: { className?: string; children: React.ReactNode }) {
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const checkout = () =>
-    start(async () => {
-      const res = await startCheckout().catch(() => ({ error: "Алдаа гарлаа. Дахин оролдоно уу." }));
-      if ("url" in res) return location.assign(res.url); // stays pending until the pay page loads
-      if ("signIn" in res) {
-        toast("Худалдан авахын тулд нэвтэрнэ үү", { description: "Таны сагс хадгалагдсан, нэвтэрсний дараа хэвээр үлдэнэ." });
-        return router.push("/auth/sign-in?next=/cart");
-      }
-      toast.error("Захиалга эхлүүлж чадсангүй", { description: res.error });
-    });
+  const { setCartOpen } = useStore();
+  // Signed-out shoppers are sent to sign-in by the proxy and come back here; the bag is kept and merged.
   return (
-    <Button size="lg" className={className} disabled={pending} onClick={checkout}>
-      {pending && <Loader2Icon className="animate-spin" />}
+    <Link href="/checkout" onClick={() => setCartOpen(false)} className={cn(buttonVariants({ size: "lg" }), className)}>
       {children}
-    </Button>
+    </Link>
   );
 }
 

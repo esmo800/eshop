@@ -27,9 +27,10 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 
 export function OrderCard({ order }: { order: Order }) {
   const count = order.items.reduce((n, i) => n + i.qty, 0);
+  const unpaid = order.status === "pending"; // still inside its stock hold (getMyOrders hides expired ones)
   return (
     <Link
-      href={`/account/orders/${order.id}`}
+      href={unpaid ? `/checkout/pay/${order.id}` : `/account/orders/${order.id}`}
       className="group flex flex-col gap-4 rounded-2xl border bg-card p-4 transition-colors hover:border-foreground/25 sm:flex-row sm:items-center sm:p-5"
     >
       <div className="flex -space-x-3">
@@ -51,7 +52,7 @@ export function OrderCard({ order }: { order: Order }) {
       <div className="flex items-center justify-between gap-4 sm:justify-end">
         <span className="font-medium tabular-nums">{formatPrice(order.totalMnt)}</span>
         <span className="flex items-center gap-1 text-sm text-muted-foreground group-hover:text-foreground">
-          Details
+          {unpaid ? "Төлбөр үргэлжлүүлэх" : "Дэлгэрэнгүй"}
           <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>

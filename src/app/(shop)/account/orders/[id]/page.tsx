@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowUpRightIcon, CheckIcon, LifeBuoyIcon } from "lucide-react";
 import { AddressLines, OrderItems, OrderStatusBadge, OrderTotals } from "@/components/account/order";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orderStatusLabel, type Order, type OrderStatus } from "@/lib/catalog";
 import { getMyOrder } from "@/server/orders";
@@ -122,7 +123,14 @@ async function OrderDetails({ params }: { params: PageProps<"/account/orders/[id
           <h1 className="font-heading text-3xl font-medium tracking-tight md:text-4xl">{order.number}</h1>
           <p className="mt-1 text-sm text-muted-foreground">Placed {formatDate(order.date)}</p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <div className="flex items-center gap-3">
+          <OrderStatusBadge status={order.status} />
+          {order.status === "pending" && (
+            <Link href={`/checkout/pay/${order.id}`} className={cn(buttonVariants({ size: "sm" }), "rounded-full")}>
+              Төлбөр үргэлжлүүлэх
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">

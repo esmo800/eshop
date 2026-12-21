@@ -5,11 +5,13 @@ import { after } from "next/server";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { orderNumber } from "@/lib/catalog";
-import { sendAdminEmail, sendLowStockAlert, sendOrderEmail } from "@/lib/email";
+import { sendLowStockAlert, sendOrderEmail } from "@/lib/email";
 import { createInvoice, getInvoice, type Invoice } from "@/lib/verifymn/client";
 import { CONFIG_HINTS } from "@/lib/verifymn/errors";
 import { formatPrice } from "@/lib/utils";
+import { raiseAlert } from "./alerts";
 import { releaseOrder } from "./checkout";
+import { ebarimtEnabled, issueReceipt, retryDueReceipts } from "./ebarimt";
 import { loadOrder } from "./orders";
 
 // Verify.MN (QPay) payments: docs/IMPLEMENTATION_PLAN.md §4–5.
@@ -25,20 +27,6 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function recordEvent(e: { invoiceId?: string | null; orderId?: number; source: Source; type: string; error?: string }) {
   await db.insert(s.paymentEvents).values({ invoiceId: e.invoiceId ?? null, orderId: e.orderId, source: e.source, type: e.type, error: e.error ?? null });
-}
-
-/** Dashboard alert, plus an email unless the same code was emailed in the last hour. */
-export async function raiseAlert(code: string, message: string, orderId?: number) {
-  const [recent] = await db
-    .select({ id: s.adminAlerts.id })
-    .from(s.adminAlerts)
-    .where(and(eq(s.adminAlerts.code, code), isNotNull(s.adminAlerts.emailedAt), gt(s.adminAlerts.createdAt, sql`now() - interval '1 hour'`)))
-    .limit(1);
-  const [alert] = await db.insert(s.adminAlerts).values({ code, message, orderId }).returning({ id: s.adminAlerts.id });
-  console.warn(`[alert] ${code}${orderId ? ` order=${orderId}` : ""}`);
-  if (recent) return;
-  const error = await sendAdminEmail(`Анхааруулга: ${code}`, `${message}\n\n${process.env.NEXT_PUBLIC_APP_URL}/admin`);
-  if (!error) await db.update(s.adminAlerts).set({ emailedAt: new Date() }).where(eq(s.adminAlerts.id, alert.id));
 }
 
 function callbackUrl(orderId: number) {
@@ -220,6 +208,7 @@ const paidAt = (inv: Invoice) => (inv.paidAt ? new Date(inv.paidAt) : new Date()
 
 /** Confirmation email (marked sent only when Resend accepts it; the cron retries) and the low-stock alert. */
 export async function afterPaid(orderId: number) {
+  if (ebarimtEnabled()) await issueReceipt(orderId); // before the email, so it can carry the receipt
   await sendConfirmation(orderId);
   const low = await db
     .select({ name: s.orderItems.name, sku: s.productVariants.sku, stock: s.productVariants.stock })
@@ -259,7 +248,7 @@ export async function releaseExpiredHolds(userId?: string, limit = 50) {
 export async function reconcile() {
   const started = Date.now();
   const budget = () => Date.now() - started < 50_000;
-  const stats = { checked: 0, paid: 0, retried: 0, released: 0, emails: 0, guestCarts: 0 };
+  const stats = { checked: 0, paid: 0, retried: 0, released: 0, emails: 0, receipts: 0, guestCarts: 0 };
 
   // 1. Open invoices not checked in the last minute (callbacks can be lost).
   const open = await db
@@ -309,7 +298,10 @@ export async function reconcile() {
     stats.emails++;
   }
 
-  // 5. Guest bags nobody came back for (the cookie lasts 30 days).
+  // 5. eBarimt calls whose result was unknown (same key, ≤ 24 h).
+  if (budget()) stats.receipts = await retryDueReceipts();
+
+  // 6. Guest bags nobody came back for (the cookie lasts 30 days).
   if (budget()) {
     const gone = await db.delete(s.carts).where(and(isNull(s.carts.userId), lt(s.carts.updatedAt, sql`now() - interval '30 days'`))).returning({ id: s.carts.id });
     stats.guestCarts = gone.length;

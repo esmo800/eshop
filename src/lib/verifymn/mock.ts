@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { BankLink } from "@/db/schema";
-import type { Invoice, VerifyResult } from "./client";
+import type { CreateReceiptBody, Invoice, Receipt, VerifyResult } from "./client";
 
 // VERIFY_MN_MODE=mock: a stand-in for Verify.MN in development and tests. Never used in production (env.ts refuses
 // mock there, and client.ts checks again). Invoices live in memory on globalThis, so they survive hot reloads but
@@ -74,4 +74,56 @@ function strip(inv: MockInvoice): Invoice {
   delete rest.key;
   delete rest.body;
   return rest as Invoice;
+}
+
+/* ---------- eBarimt ---------- */
+
+type MockReceipt = Receipt & { key: string; body: string };
+type ReceiptStore = { byDdtd: Map<string, MockReceipt>; byKey: Map<string, string>; failNext: string[] };
+const g = globalThis as { __verifyMockReceipts?: ReceiptStore };
+const receipts: ReceiptStore = (g.__verifyMockReceipts ??= { byDdtd: new Map(), byKey: new Map(), failNext: [] });
+
+/** Tests: make the next create calls fail with these codes (e.g. RESULT_UNKNOWN), in order. */
+export function mockEbarimtFailNext(...codes: string[]) {
+  receipts.failNext.push(...codes);
+}
+
+const STATUS_OF: Record<string, number> = { RESULT_UNKNOWN: 424, THIRD_PARTY: 424, INSUFFICIENT_BALANCE: 402, SETTINGS_INCOMPLETE: 409, VALIDATION_FAILED: 400 };
+const KIND_OF: Record<string, "transient" | "config" | "client"> = { RESULT_UNKNOWN: "transient", THIRD_PARTY: "transient", INSUFFICIENT_BALANCE: "config", SETTINGS_INCOMPLETE: "config", VALIDATION_FAILED: "client" };
+
+export function mockCreateReceipt(body: CreateReceiptBody, key: string): VerifyResult<Receipt> {
+  const fail = receipts.failNext.shift();
+  if (fail) return { ok: false, kind: KIND_OF[fail] ?? "client", status: STATUS_OF[fail] ?? 400, code: fail };
+  const json = JSON.stringify(body);
+  const existing = receipts.byKey.get(key);
+  if (existing) {
+    const r = receipts.byDdtd.get(existing)!;
+    if (r.body !== json) return { ok: false, kind: "client", status: 422, code: "IDEMPOTENCY_CONFLICT" };
+    return { ok: true, data: { ddtd: r.ddtd, status: r.status, amount: r.amount, vat: r.vat, date: r.date, lottery: null, qrData: null } }; // replay
+  }
+  const lines = body.items.reduce((n, l) => n + l.qty * l.unitPrice, 0);
+  if (Math.abs(lines - body.amount) > 0.001) return { ok: false, kind: "client", status: 400, code: "VALIDATION_FAILED" };
+  const ddtd = Array.from({ length: 33 }, () => Math.floor(Math.random() * 10)).join("");
+  const r: MockReceipt = {
+    ddtd,
+    status: "ISSUED",
+    amount: body.amount,
+    vat: Math.round((body.amount * 10) / 110 * 100) / 100,
+    lottery: body.customerRegNo ? null : `MK ${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`,
+    qrData: `MOCK-EBARIMT-${randomUUID()}`,
+    date: new Date().toISOString().replace("T", " ").slice(0, 19),
+    key,
+    body: json,
+  };
+  receipts.byDdtd.set(ddtd, r);
+  receipts.byKey.set(key, ddtd);
+  return { ok: true, data: { ddtd, status: r.status, amount: r.amount, vat: r.vat, lottery: r.lottery, qrData: r.qrData, date: r.date } };
+}
+
+export function mockReturnReceipt(ddtd: string): VerifyResult<{ ddtd: string; status: string }> {
+  const r = receipts.byDdtd.get(ddtd);
+  if (!r) return { ok: false, kind: "client", status: 404, code: "NOT_FOUND" };
+  if (r.status === "RETURNED") return { ok: false, kind: "client", status: 409, code: "ALREADY_RETURNED" };
+  r.status = "RETURNED";
+  return { ok: true, data: { ddtd, status: "RETURNED" } };
 }

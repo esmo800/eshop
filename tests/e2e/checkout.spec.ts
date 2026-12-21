@@ -110,7 +110,7 @@ test("without a callback, polling notices the payment; submitting twice reuses t
   expect(await checkout({ goto: false })).toBe(orderId); // same bag + same details → same order, no second hold
 
   await page.getByRole("button", { name: "Callback-гүй төлөх" }).click();
-  await page.waitForURL((u) => u.pathname === "/checkout/success", { timeout: 20_000 });
+  await page.waitForURL((u) => u.pathname === "/checkout/success", { timeout: 40_000 });
   expect(await orderState(orderId)).toEqual({ order: "paid", payment: "paid" });
   const sources = await q<{ source: string }>(`select source from payment_events where order_id = $1 and type = 'paid'`, [orderId]);
   expect(sources.map((r) => r.source)).toEqual(["poll"]);

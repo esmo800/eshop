@@ -12,10 +12,10 @@ import type { AdminProduct } from "@/lib/catalog";
 import { cn, formatDate, formatPrice } from "@/lib/utils";
 
 const STATUSES = [
-  { value: "all", label: "All statuses" },
-  { value: "active", label: "Active" },
-  { value: "draft", label: "Draft" },
-  { value: "archived", label: "Archived" },
+  { value: "all", label: "Бүх төлөв" },
+  { value: "active", label: "Идэвхтэй" },
+  { value: "draft", label: "Ноорог" },
+  { value: "archived", label: "Архивласан" },
 ];
 
 // ponytail: plain filtered Table; move to TanStack Table when we need sorting, pagination or server data.
@@ -34,7 +34,7 @@ export function ProductsTable({ products: adminProducts }: { products: AdminProd
       <div className="flex items-center gap-3">
         <div className="relative w-80">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products…" className="pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Бараа хайх…" className="pl-8" />
         </div>
         <Select items={STATUSES} value={status} onValueChange={(v) => setStatus(v ?? "all")}>
           <SelectTrigger className="w-40">
@@ -57,13 +57,13 @@ export function ProductsTable({ products: adminProducts }: { products: AdminProd
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Product</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead className="text-right">Variants</TableHead>
-              <TableHead className="text-right">Stock</TableHead>
-              <TableHead className="text-right">Price</TableHead>
-              <TableHead className="pr-4">Updated</TableHead>
+              <TableHead className="pl-4">Бараа</TableHead>
+              <TableHead>Төлөв</TableHead>
+              <TableHead>Ангилал</TableHead>
+              <TableHead className="text-right">Хувилбар</TableHead>
+              <TableHead className="text-right">Нөөц</TableHead>
+              <TableHead className="text-right">Үнэ</TableHead>
+              <TableHead className="pr-4">Шинэчилсэн</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -93,7 +93,7 @@ export function ProductsTable({ products: adminProducts }: { products: AdminProd
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
-                  No products match your filters.
+                  Шүүлтүүрт тохирох бараа алга.
                 </TableCell>
               </TableRow>
             )}

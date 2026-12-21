@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BoxesIcon, LayoutDashboardIcon, PackageIcon, ReceiptTextIcon } from "lucide-react";
+import { BoxesIcon, LandmarkIcon, LayoutDashboardIcon, PackageIcon, ReceiptTextIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
-  { href: "/admin/products", label: "Products", icon: PackageIcon },
-  { href: "/admin/orders", label: "Orders", icon: ReceiptTextIcon },
-  { href: "/admin/inventory", label: "Inventory", icon: BoxesIcon },
+  { href: "/admin", label: "Хянах самбар", icon: LayoutDashboardIcon },
+  { href: "/admin/products", label: "Бараа", icon: PackageIcon },
+  { href: "/admin/orders", label: "Захиалга", icon: ReceiptTextIcon },
+  { href: "/admin/inventory", label: "Нөөц", icon: BoxesIcon },
+  { href: "/admin/finance", label: "Санхүү", icon: LandmarkIcon },
 ];
 
 /** Plain list; also used as the Suspense fallback (no active state). */

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { BankLink } from "@/db/schema";
 import { classifyVerifyError, type VerifyErrorKind } from "./errors";
-import { mockCreateInvoice, mockGetInvoice } from "./mock";
+import { mockCreateInvoice, mockCreateReceipt, mockGetInvoice, mockReturnReceipt } from "./mock";
 
 // Verify.MN QPay client (OpenAPI 1.42.0, https://api.verify.mn). Every call returns a result instead of throwing,
 // so callers branch on `kind`. Logs carry the endpoint, status and code only: never the key, body or QR.
@@ -43,7 +43,7 @@ export function verifyMode(): "live" | "mock" {
   return mode;
 }
 
-async function call<T>(method: "GET" | "POST", path: string, schema: z.ZodType<T>, opts: { body?: unknown; idempotencyKey?: string } = {}): Promise<VerifyResult<T>> {
+async function call<T>(method: "GET" | "POST" | "DELETE", path: string, schema: z.ZodType<T>, opts: { body?: unknown; idempotencyKey?: string } = {}): Promise<VerifyResult<T>> {
   const headers: Record<string, string> = { Authorization: `Bearer ${process.env.VERIFY_MN_API_KEY ?? ""}`, Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
@@ -89,4 +89,43 @@ export async function createInvoice(body: CreateInvoiceBody, idempotencyKey: str
 export async function getInvoice(invoiceId: string): Promise<VerifyResult<Invoice>> {
   if (verifyMode() === "mock") return mockGetInvoice(invoiceId);
   return call("GET", `/qpay/invoices/${encodeURIComponent(invoiceId)}`, InvoiceSchema);
+}
+
+/* ---------- eBarimt (docs: verify.mn/docs/ebarimt-receipt, read 2026-12-21) ---------- */
+// POST /ebarimt/receipts → 201 { ddtd, status, amount, vat, lottery?, qrData?, date }. lottery is absent on business
+// receipts; lottery and qrData come only in the first response (a replay of the same key returns them as null), so
+// they are stored at once. There is no GET for a receipt. Each issue and each return costs 20₮ from the balance.
+
+export type ReceiptLine = { name: string; qty: number; unitPrice: number };
+export type CreateReceiptBody = {
+  amount: number; // VAT included; must equal the sum of items
+  items: ReceiptLine[];
+  customerRegNo?: string; // 7 digits → business receipt
+  consumerNo?: string; // 8 digits → straight to the citizen's eBarimt account
+  paymentCode: "BANK_TRANSFER_QPAY";
+};
+
+const ReceiptSchema = z.object({
+  ddtd: z.string().min(1),
+  status: z.string(),
+  amount: z.number(),
+  vat: z.number().nullish(),
+  lottery: z.string().nullish(),
+  qrData: z.string().nullish(),
+  date: z.string().nullish(),
+});
+export type Receipt = z.infer<typeof ReceiptSchema>;
+
+/** RESULT_UNKNOWN / THIRD_PARTY: retry with the same key and body within 24 h, never a new key (that would issue twice). */
+export async function createReceipt(body: CreateReceiptBody, idempotencyKey: string): Promise<VerifyResult<Receipt>> {
+  if (verifyMode() === "mock") return mockCreateReceipt(body, idempotencyKey);
+  return call("POST", "/ebarimt/receipts", ReceiptSchema, { body, idempotencyKey });
+}
+
+const ReturnSchema = z.object({ ddtd: z.string(), status: z.string() });
+
+/** DELETE /ebarimt/receipts/{ddtd}: returns the whole receipt. 409 ALREADY_RETURNED means it's already done. */
+export async function returnReceipt(ddtd: string): Promise<VerifyResult<z.infer<typeof ReturnSchema>>> {
+  if (verifyMode() === "mock") return mockReturnReceipt(ddtd);
+  return call("DELETE", `/ebarimt/receipts/${encodeURIComponent(ddtd)}`, ReturnSchema);
 }

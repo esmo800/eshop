@@ -8,6 +8,7 @@ import { db } from "@/db";
 import * as s from "@/db/schema";
 import { getUser } from "@/lib/auth/server";
 import { HOLD_MINUTES } from "@/lib/config";
+import { pgErrorCode } from "@/lib/pg-error";
 import { CheckoutInput, priceOrder } from "@/lib/pricing";
 import { findCart } from "./cart-store";
 import { cancelCheckout, releaseOrder } from "./checkout";
@@ -140,7 +141,7 @@ export async function startCheckout(raw: unknown): Promise<Result> {
   } catch (err) {
     if (err instanceof UserError) return { error: err.message };
     // orders_pending_cart_unique: a concurrent submit of the same bag won the race.
-    if ((err as { code?: string }).code === "23505") {
+    if (pgErrorCode(err) === "23505") {
       const [o] = await db.select({ id: s.orders.id }).from(s.orders).where(and(eq(s.orders.userId, user.id), eq(s.orders.status, "pending"))).limit(1);
       if (o) return { url: `/checkout/pay/${o.id}` };
     }

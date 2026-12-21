@@ -131,21 +131,16 @@ export const variantOf = (p: Product, l: Omit<CartLine, "qty" | "slug">) =>
 /** Human-readable activity log for the admin order page, newest first. */
 export function activityOf(o: AdminOrder) {
   const msg: Record<OrderStatus, string> = {
-    pending: "Checkout started, awaiting payment",
-    paid: `Payment of ${formatPrice(o.totalMnt)} captured`,
-    processing: "Marked as processing",
-    shipped: o.carrier ? `Shipped via ${o.carrier} · ${o.trackingNumber}` : "Marked as shipped",
-    delivered: "Delivered",
-    cancelled: "Order cancelled, payment voided",
-    refunded: `Refunded ${formatPrice(o.refundedMnt)}`,
-    partially_refunded: `Refunded ${formatPrice(o.refundedMnt)} (partial)`,
+    pending: "Захиалга үүсч, төлбөр хүлээж байна",
+    paid: `QPay-ээр ${formatPrice(o.totalMnt)} төлөгдсөн`,
+    processing: "Бэлтгэж эхэлсэн",
+    shipped: o.carrier ? `${o.carrier}${o.trackingNumber ? ` · ${o.trackingNumber}` : ""}` : "Хүргэлтэд гарсан",
+    delivered: "Хүргэгдсэн",
+    cancelled: "Цуцлагдсан, нөөц буцсан",
+    refunded: "Бүрэн буцаагдсан",
+    partially_refunded: "Хэсэгчлэн буцаагдсан",
   };
-  const rows = o.events.flatMap((e) => {
-    const text = msg[e.status];
-    const row = { at: e.at, title: orderStatusLabel[e.status], actor: e.actor, text: e.note ? `${text}. ${e.note}` : text };
-    return e.status === "paid"
-      ? [row, { at: new Date(Date.parse(e.at) + 60_000).toISOString(), title: "Email", actor: "System", text: `Order confirmation sent to ${o.customer.email}` }]
-      : [row];
-  });
-  return rows.reverse();
+  return o.events
+    .map((e) => ({ at: e.at, title: orderStatusLabel[e.status], actor: e.actor, text: e.note ? `${msg[e.status]}. ${e.note}` : msg[e.status] }))
+    .reverse();
 }

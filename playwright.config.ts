@@ -9,6 +9,9 @@ for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnv
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
+  // One dev server serves every spec and compiles routes on first hit: two workers and a 10 s expect keep runs stable.
+  workers: process.env.CI ? 1 : 2,
+  expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000", trace: "retain-on-failure" },
   projects: [

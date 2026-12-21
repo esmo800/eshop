@@ -13,7 +13,7 @@ import { getAllProducts } from "@/server/catalog";
 
 export async function generateMetadata({ params }: PageProps<"/admin/products/[id]">): Promise<Metadata> {
   const id = Number((await params).id);
-  return { title: (await getAllProducts()).products.find((p) => p.id === id)?.name ?? "Product" };
+  return { title: (await getAllProducts()).products.find((p) => p.id === id)?.name ?? "Бараа" };
 }
 
 // params are URL data: read them inside Suspense so the admin shell stays instant on navigation.
@@ -36,11 +36,11 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
     <>
       <PageHeader
         title={product.name}
-        description={`Last updated ${formatDate(product.updatedAt)}`}
-        back={{ href: "/admin/products", label: "Products" }}
+        description={`Сүүлд шинэчилсэн ${formatDate(product.updatedAt)}`}
+        back={{ href: "/admin/products", label: "Бараа" }}
         actions={
           <Link href={`/products/${product.slug}`} className={cn(buttonVariants({ variant: "outline" }))}>
-            View in store <ArrowUpRightIcon />
+            Дэлгүүрт харах <ArrowUpRightIcon />
           </Link>
         }
       />

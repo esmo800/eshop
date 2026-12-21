@@ -32,7 +32,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             href="/"
             className="flex h-9 items-center justify-between rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            View store
+            Дэлгүүр харах
             <ArrowUpRightIcon className="size-4" />
           </Link>
           <Suspense fallback={<AdminUser />}>

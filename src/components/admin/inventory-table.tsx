@@ -30,10 +30,10 @@ export function InventoryTable({ rows: inventoryRows }: { rows: InventoryRow[] }
     const next = stock[r.sku];
     if (next === r.stock) return;
     setVariantStock(r.id, next).then(
-      () => toast.success(`${r.sku} stock set to ${next}`),
+      () => toast.success(`${r.sku}: нөөц ${next} боллоо`),
       () => {
         setStock((s) => ({ ...s, [r.sku]: r.stock }));
-        toast.error(`Couldn’t update ${r.sku}`);
+        toast.error(`${r.sku}: шинэчилж чадсангүй`);
       },
     );
   }
@@ -43,11 +43,11 @@ export function InventoryTable({ rows: inventoryRows }: { rows: InventoryRow[] }
       <div className="flex items-center gap-4">
         <div className="relative w-80">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search product or SKU…" className="pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Бараа эсвэл SKU хайх…" className="pl-8" />
         </div>
         <Label className="font-normal">
           <Switch checked={lowOnly} onCheckedChange={setLowOnly} />
-          Low stock only
+          Зөвхөн цөөрсөн
           <span className="rounded-full bg-amber-50 px-1.5 text-xs font-medium text-amber-800 tabular-nums ring-1 ring-amber-700/20">
             {lowCount}
           </span>
@@ -59,12 +59,12 @@ export function InventoryTable({ rows: inventoryRows }: { rows: InventoryRow[] }
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Product</TableHead>
+              <TableHead className="pl-4">Бараа</TableHead>
               <TableHead>SKU</TableHead>
-              <TableHead>Options</TableHead>
-              <TableHead className="w-28">Stock</TableHead>
-              <TableHead className="text-right">Low at</TableHead>
-              <TableHead className="pr-4">Status</TableHead>
+              <TableHead>Хувилбар</TableHead>
+              <TableHead className="w-28">Нөөц</TableHead>
+              <TableHead className="text-right">Доод хэмжээ</TableHead>
+              <TableHead className="pr-4">Төлөв</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -82,7 +82,7 @@ export function InventoryTable({ rows: inventoryRows }: { rows: InventoryRow[] }
                   <Input
                     type="number"
                     min={0}
-                    aria-label={`Stock for ${r.sku}`}
+                    aria-label={`${r.sku} нөөц`}
                     value={stock[r.sku]}
                     onChange={(e) => setStock((s) => ({ ...s, [r.sku]: Math.max(0, Number(e.target.value)) }))}
                     onBlur={() => commit(r)}
@@ -98,7 +98,7 @@ export function InventoryTable({ rows: inventoryRows }: { rows: InventoryRow[] }
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                  Nothing low on stock. Nice.
+                  Нөөц цөөрсөн бараа алга.
                 </TableCell>
               </TableRow>
             )}

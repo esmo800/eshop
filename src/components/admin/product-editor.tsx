@@ -43,9 +43,9 @@ import { cn } from "@/lib/utils";
 import { saveProduct, setProductStatus } from "@/server/admin";
 
 const STATUS_ITEMS = [
-  { value: "active", label: "Active" },
-  { value: "draft", label: "Draft" },
-  { value: "archived", label: "Archived" },
+  { value: "active", label: "Идэвхтэй" },
+  { value: "draft", label: "Ноорог" },
+  { value: "archived", label: "Архивласан" },
 ];
 
 const slugify = (s: string) =>
@@ -61,7 +61,7 @@ const MB = 1024 * 1024;
 /** Uploads one file straight from the browser to ImageKit, signed by the admin-only route. Resolves to its URL. */
 async function uploadFile(file: File, onProgress?: (percent: number) => void) {
   const res = await fetch("/api/imagekit/auth");
-  if (!res.ok) throw new Error("Only admins can upload. Sign in again and retry.");
+  if (!res.ok) throw new Error("Зөвхөн админ байршуулна. Дахин нэвтэрч оролдоно уу.");
   const { url } = await upload({
     ...(await res.json()),
     publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY!,
@@ -72,7 +72,7 @@ async function uploadFile(file: File, onProgress?: (percent: number) => void) {
   });
   return url!;
 }
-const errorText = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
+const errorText = (e: unknown) => (e instanceof Error ? e.message : "Дахин оролдоно уу.");
 
 type VariantRow = { id?: number; sku: string; color: string; size: string; price: string; compareAt: string; stock: string; threshold: string };
 
@@ -95,7 +95,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [category, setCategory] = useState(product?.category ?? "living");
-  const [brand, setBrand] = useState(product?.brand ?? "Maison Studio");
+  const [brand, setBrand] = useState(product?.brand ?? STORE_NAME);
   const [status, setStatus] = useState<ProductStatus>(product?.status ?? "draft");
   const [description, setDescription] = useState(product?.description ?? "");
   const [highlights, setHighlights] = useState((product?.highlights ?? []).join("\n"));
@@ -127,25 +127,24 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   function generate() {
-    if (!name.trim()) return toast.error("Add a product name first");
+    if (!name.trim()) return toast.error("Эхлээд барааны нэрээ оруулна уу");
     setGenerating(true);
-    // Fake AI call; the real one drafts copy from name, category and attributes.
+    // Mock AI (no model call): a template draft marked [ЖИШЭЭ] so it can't be published unread. Facts (materials,
+    // origin, care) are left as blanks for the admin: a draft must never invent claims about the product.
     setTimeout(() => {
       const cat = categoryName(category).toLowerCase();
-      setDescription(
-        `Meet the ${name}: a quiet, considered piece of ${cat} made to be lived with. Crafted in small batches from natural materials, it is designed to soften and settle with every year of use, at home in a city apartment as much as a country house.`,
-      );
-      setHighlights(["Small-batch, natural materials", "Designed in Brooklyn, finished by hand", "Plastic-free packaging, carbon-neutral shipping"].join("\n"));
+      setDescription(`[ЖИШЭЭ — засна уу] ${name} нь ${cat} ангиллын, өдөр тутам хэрэглэхэд зориулсан бүтээгдэхүүн. Материал: [ ]. Хэмжээ: [ ]. Арчилгаа: [ ].`);
+      setHighlights(["[ЖИШЭЭ] Материал: [ ]", "[ЖИШЭЭ] Хэмжээ: [ ]", "[ЖИШЭЭ] Арчилгаа: [ ]"].join("\n"));
       setMetaTitle(`${name} | ${STORE_NAME}`);
-      setMetaDescription(`Shop the ${name} at ${STORE_NAME}: ${cat} made in small batches from natural materials. Free shipping over $75.`);
+      setMetaDescription(`${name}: ${cat}. ${STORE_NAME}-аас онлайнаар захиалж, QPay-ээр төлнө.`);
       setGenerating(false);
-      toast.success("Draft generated", { description: "Description, highlights and SEO filled in. Review before saving." });
+      toast.success("Жишээ ноорог бэлэн (mock AI)", { description: "[ЖИШЭЭ] гэсэн хэсгийг бодит мэдээллээр солиод хадгална уу." });
     }, 1200);
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return toast.error("Product name is required");
+    if (!name.trim()) return toast.error("Барааны нэр заавал");
     const toMnt = (v: string) => Math.round(Number(v)) || 0;
     setSaving(true);
     const res = await saveProduct({
@@ -173,35 +172,35 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
         stock: Number(v.stock) || 0,
         lowStockThreshold: Number(v.threshold) || 0,
       })),
-    }).catch(() => ({ error: "Couldn’t save the product. Please try again.", id: undefined }));
+    }).catch(() => ({ error: "Барааг хадгалж чадсангүй. Дахин оролдоно уу.", id: undefined }));
     setSaving(false);
     if (res.error) return void toast.error(res.error);
-    toast.success(isNew ? "Product created" : "Changes saved", { description: name });
+    toast.success(isNew ? "Бараа нэмэгдлээ" : "Хадгалагдлаа", { description: name });
     if (isNew) router.push(`/admin/products/${res.id}`);
   }
 
   async function addFiles(files: FileList | null) {
     const images = [...(files ?? [])].filter((f) => f.type.startsWith("image/"));
     const tooBig = images.filter((f) => f.size > 10 * MB);
-    if (tooBig.length) toast.error("Images must be 10 MB or smaller", { description: tooBig.map((f) => f.name).join(", ") });
+    if (tooBig.length) toast.error("Зураг 10 MB-аас ихгүй байна", { description: tooBig.map((f) => f.name).join(", ") });
     const ok = images.filter((f) => f.size <= 10 * MB);
     if (!ok.length) return;
     setUploading((n) => n + ok.length);
     const results = await Promise.allSettled(ok.map((f) => uploadFile(f).finally(() => setUploading((n) => n - 1))));
     setMedia((m) => [...m, ...results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))]);
     const failed = results.find((r) => r.status === "rejected");
-    if (failed) toast.error("Some images didn’t upload", { description: errorText(failed.reason) });
+    if (failed) toast.error("Зарим зураг байршсангүй", { description: errorText(failed.reason) });
   }
 
   async function addVideo(file?: File) {
     if (!file) return;
-    if (!file.type.startsWith("video/")) return void toast.error("Choose a video file");
-    if (file.size > 100 * MB) return void toast.error("Videos must be 100 MB or smaller");
+    if (!file.type.startsWith("video/")) return void toast.error("Видео файл сонгоно уу");
+    if (file.size > 100 * MB) return void toast.error("Видео 100 MB-аас ихгүй байна");
     setVideoProgress(0);
     try {
       setVideo(await uploadFile(file, setVideoProgress));
     } catch (e) {
-      toast.error("The video didn’t upload", { description: errorText(e) });
+      toast.error("Видео байршсангүй", { description: errorText(e) });
     }
     setVideoProgress(null);
   }
@@ -232,11 +231,11 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
         <div className="grid content-start gap-6 xl:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>Details</CardTitle>
+              <CardTitle>Үндсэн мэдээлэл</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Name" id="name">
+                <Field label="Нэр" id="name">
                   <Input
                     id="name"
                     value={name}
@@ -261,10 +260,10 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
 
               <div className="grid gap-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description">Тайлбар</Label>
                   <Button type="button" variant="outline" size="xs" onClick={generate} disabled={generating}>
                     {generating ? <Loader2Icon className="animate-spin" /> : <SparklesIcon className="text-caramel" />}
-                    {generating ? "Writing…" : "Generate with AI"}
+                    {generating ? "Бичиж байна…" : "Жишээ ноорог (mock AI)"}
                   </Button>
                 </div>
                 <Textarea
@@ -273,12 +272,12 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   disabled={generating}
-                  placeholder="What makes it special? Materials, feel, how it lives in a home."
+                  placeholder="Юугаараа онцлог вэ? Материал, мэдрэмж, гэрт хэрхэн зохицох."
                   className={cn(generating && "animate-pulse")}
                 />
               </div>
 
-              <Field label="Highlights" id="highlights" hint="One per line. Shown as bullets on the product page.">
+              <Field label="Онцлогууд" id="highlights" hint="Мөр бүрд нэг. Барааны хуудсанд жагсаалтаар харагдана.">
                 <Textarea
                   id="highlights"
                   rows={3}
@@ -293,8 +292,8 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
 
           <Card>
             <CardHeader>
-              <CardTitle>Media</CardTitle>
-              <CardDescription>The first image is the cover. Use the arrows to reorder.</CardDescription>
+              <CardTitle>Зураг, видео</CardTitle>
+              <CardDescription>Эхний зураг нүүр зураг болно. Сумаар дарааллыг солино.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-3 gap-3 lg:grid-cols-4">
@@ -306,7 +305,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                     )}
                     <div className="absolute inset-x-2 bottom-2 flex justify-between opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                       <div className="flex gap-1">
-                        <Button type="button" size="icon-xs" variant="secondary" disabled={i === 0} onClick={() => moveMedia(i, -1)} aria-label="Move left">
+                        <Button type="button" size="icon-xs" variant="secondary" disabled={i === 0} onClick={() => moveMedia(i, -1)} aria-label="Зүүн тийш">
                           <ChevronLeftIcon />
                         </Button>
                         <Button
@@ -315,7 +314,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                           variant="secondary"
                           disabled={i === media.length - 1}
                           onClick={() => moveMedia(i, 1)}
-                          aria-label="Move right"
+                          aria-label="Баруун тийш"
                         >
                           <ChevronRightIcon />
                         </Button>
@@ -325,7 +324,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                         size="icon-xs"
                         variant="secondary"
                         onClick={() => setMedia((m) => m.filter((_, j) => j !== i))}
-                        aria-label="Remove image"
+                        aria-label="Зураг хасах"
                       >
                         <XIcon />
                       </Button>
@@ -334,7 +333,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                 ))}
                 {Array.from({ length: uploading }, (_, i) => (
                   <div key={i} className="flex aspect-4/5 items-center justify-center rounded-lg bg-muted ring-1 ring-foreground/10">
-                    <Loader2Icon className="size-5 animate-spin text-muted-foreground" aria-label="Uploading" />
+                    <Loader2Icon className="size-5 animate-spin text-muted-foreground" aria-label="Байршуулж байна" />
                   </div>
                 ))}
                 <label
@@ -347,7 +346,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                 >
                   <ImagePlusIcon className="size-5" />
                   <span>
-                    <span className="font-medium text-foreground">Upload</span> or drag images
+                    <span className="font-medium text-foreground">Байршуулах</span> эсвэл зургаа чирж оруулах
                   </span>
                   <input
                     type="file"
@@ -372,13 +371,13 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                 </div>
                 <div className="grid gap-2">
                   <div>
-                    <p className="text-sm font-medium">Video</p>
+                    <p className="text-sm font-medium">Видео</p>
                     <p className="text-xs text-muted-foreground">
                       {videoProgress !== null
-                        ? `Uploading… ${videoProgress}%`
+                        ? `Байршуулж байна… ${videoProgress}%`
                         : video
-                          ? "Plays after the images in the product gallery."
-                          : "Optional. A short clip, up to 100 MB."}
+                          ? "Галерейд зургийн дараа тоглогдоно."
+                          : "Заавал биш. Богино бичлэг, 100 MB хүртэл."}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -386,7 +385,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                       className={cn(buttonVariants({ variant: "outline", size: "xs" }), "cursor-pointer", videoProgress !== null && "pointer-events-none opacity-50")}
                     >
                       {videoProgress !== null ? <Loader2Icon className="animate-spin" /> : <VideoIcon />}
-                      {video ? "Replace" : "Upload video"}
+                      {video ? "Солих" : "Видео байршуулах"}
                       <input
                         type="file"
                         accept="video/*"
@@ -400,7 +399,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                     </label>
                     {video && videoProgress === null && (
                       <Button type="button" variant="ghost" size="xs" onClick={() => setVideo("")}>
-                        Remove
+                        Хасах
                       </Button>
                     )}
                   </div>
@@ -411,9 +410,9 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
 
           <Card>
             <CardHeader>
-              <CardTitle>Variants</CardTitle>
+              <CardTitle>Хувилбарууд</CardTitle>
               <CardDescription>
-                {variants.length} {variants.length === 1 ? "variant" : "variants"} · {totalStock} in stock
+                {variants.length} хувилбар · нийт нөөц {totalStock}
               </CardDescription>
               <CardAction>
                 <Button
@@ -427,7 +426,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                     ])
                   }
                 >
-                  <PlusIcon /> Add variant
+                  <PlusIcon /> Хувилбар нэмэх
                 </Button>
               </CardAction>
             </CardHeader>
@@ -435,13 +434,13 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
               <Table className="[&_input]:h-8">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Color</TableHead>
-                    <TableHead>Size</TableHead>
+                    <TableHead className="pl-4">Өнгө</TableHead>
+                    <TableHead>Хэмжээ</TableHead>
                     <TableHead>SKU</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Compare at</TableHead>
-                    <TableHead>Stock</TableHead>
-                    <TableHead>Low at</TableHead>
+                    <TableHead>Үнэ (₮)</TableHead>
+                    <TableHead>Хуучин үнэ</TableHead>
+                    <TableHead>Нөөц</TableHead>
+                    <TableHead>Доод хэмжээ</TableHead>
                     <TableHead className="pr-4" />
                   </TableRow>
                 </TableHeader>
@@ -449,32 +448,32 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                   {variants.map((v, i) => (
                     <TableRow key={i} className="hover:bg-transparent">
                       <TableCell className="pl-4">
-                        <Input aria-label="Color" value={v.color} placeholder="—" onChange={(e) => updateVariant(i, { color: e.target.value })} className="w-28" />
+                        <Input aria-label="Өнгө" value={v.color} placeholder="—" onChange={(e) => updateVariant(i, { color: e.target.value })} className="w-28" />
                       </TableCell>
                       <TableCell>
-                        <Input aria-label="Size" value={v.size} placeholder="—" onChange={(e) => updateVariant(i, { size: e.target.value })} className="w-14" />
+                        <Input aria-label="Хэмжээ" value={v.size} placeholder="—" onChange={(e) => updateVariant(i, { size: e.target.value })} className="w-14" />
                       </TableCell>
                       <TableCell>
                         <Input aria-label="SKU" value={v.sku} onChange={(e) => updateVariant(i, { sku: e.target.value.toUpperCase() })} className="w-28 font-mono text-xs" />
                       </TableCell>
                       <TableCell>
-                        <Input aria-label="Price" type="number" min={0} step="1" value={v.price} onChange={(e) => updateVariant(i, { price: e.target.value })} className="w-28" />
+                        <Input aria-label="Үнэ" type="number" min={0} step="1" value={v.price} onChange={(e) => updateVariant(i, { price: e.target.value })} className="w-28" />
                       </TableCell>
                       <TableCell>
-                        <Input aria-label="Compare-at price" type="number" min={0} step="1" value={v.compareAt} placeholder="—" onChange={(e) => updateVariant(i, { compareAt: e.target.value })} className="w-28" />
+                        <Input aria-label="Хуучин үнэ" type="number" min={0} step="1" value={v.compareAt} placeholder="—" onChange={(e) => updateVariant(i, { compareAt: e.target.value })} className="w-28" />
                       </TableCell>
                       <TableCell>
-                        <Input aria-label="Stock" type="number" min={0} value={v.stock} onChange={(e) => updateVariant(i, { stock: e.target.value })} className="w-16" />
+                        <Input aria-label="Нөөц" type="number" min={0} value={v.stock} onChange={(e) => updateVariant(i, { stock: e.target.value })} className="w-16" />
                       </TableCell>
                       <TableCell>
-                        <Input aria-label="Low stock threshold" type="number" min={0} value={v.threshold} onChange={(e) => updateVariant(i, { threshold: e.target.value })} className="w-14" />
+                        <Input aria-label="Нөөцийн доод хэмжээ" type="number" min={0} value={v.threshold} onChange={(e) => updateVariant(i, { threshold: e.target.value })} className="w-14" />
                       </TableCell>
                       <TableCell className="pr-4">
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Remove variant"
+                          aria-label="Хувилбар хасах"
                           disabled={variants.length === 1}
                           onClick={() => setVariants((vs) => vs.filter((_, j) => j !== i))}
                         >
@@ -490,11 +489,11 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
 
           <Card>
             <CardHeader>
-              <CardTitle>Attributes</CardTitle>
-              <CardDescription>Shown in the product page &ldquo;Details&rdquo; table and used by AI search.</CardDescription>
+              <CardTitle>Шинж чанар</CardTitle>
+              <CardDescription>Барааны хуудасны «Дэлгэрэнгүй» хүснэгтэд харагдаж, AI хайлтад ашиглагдана.</CardDescription>
               <CardAction>
                 <Button type="button" variant="outline" size="sm" onClick={() => setAttributes((a) => [...a, ["", ""]])}>
-                  <PlusIcon /> Add attribute
+                  <PlusIcon /> Шинж чанар нэмэх
                 </Button>
               </CardAction>
             </CardHeader>
@@ -502,15 +501,15 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
               {attributes.map(([k, v], i) => (
                 <div key={i} className="flex gap-2">
                   <Input
-                    aria-label="Attribute name"
-                    placeholder="Material"
+                    aria-label="Шинж чанарын нэр"
+                    placeholder="Материал"
                     value={k}
                     className="w-48"
                     onChange={(e) => setAttributes((a) => a.map((row, j) => (j === i ? [e.target.value, row[1]] : row)))}
                   />
                   <Input
-                    aria-label="Attribute value"
-                    placeholder="Solid walnut"
+                    aria-label="Утга"
+                    placeholder="Хушга мод"
                     value={v}
                     onChange={(e) => setAttributes((a) => a.map((row, j) => (j === i ? [row[0], e.target.value] : row)))}
                   />
@@ -518,7 +517,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="Remove attribute"
+                    aria-label="Шинж чанар хасах"
                     onClick={() => setAttributes((a) => a.filter((_, j) => j !== i))}
                   >
                     <Trash2Icon />
@@ -533,7 +532,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
         <div className="grid content-start gap-6 md:grid-cols-2 xl:grid-cols-1">
           <Card>
             <CardHeader>
-              <CardTitle>Status</CardTitle>
+              <CardTitle>Төлөв</CardTitle>
               <CardAction>
                 <ProductStatusBadge status={status} />
               </CardAction>
@@ -552,17 +551,17 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                 </SelectContent>
               </Select>
               <p className="mt-2 text-xs text-muted-foreground">
-                {status === "active" ? "Visible in the store and search." : status === "draft" ? "Hidden until you publish." : "Hidden; kept for order history."}
+                {status === "active" ? "Дэлгүүр болон хайлтад харагдана." : status === "draft" ? "Нийтлэх хүртэл нуугдана." : "Нуугдсан; захиалгын түүхэд хадгалагдана."}
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Organization</CardTitle>
+              <CardTitle>Ангилал</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
-              <Field label="Category" id="category">
+              <Field label="Ангилал" id="category">
                 <Select items={CATEGORY_ITEMS} value={category} onValueChange={(v) => v && setCategory(v)}>
                   <SelectTrigger id="category" className="w-full">
                     <SelectValue />
@@ -576,10 +575,10 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Brand" id="brand">
+              <Field label="Брэнд" id="brand">
                 <Input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
               </Field>
-              <Field label="Tags" id="tags" hint="Press Enter to add.">
+              <Field label="Шошго" id="tags" hint="Enter дарж нэмнэ.">
                 <div className="flex flex-wrap gap-1.5">
                   {tags.map((t) => (
                     <span key={t} className="inline-flex h-6 items-center gap-1 rounded-full bg-secondary pr-1 pl-2.5 text-xs">
@@ -598,7 +597,7 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
                 <Input
                   id="tags"
                   value={tagDraft}
-                  placeholder="Add a tag"
+                  placeholder="Шошго нэмэх"
                   onChange={(e) => setTagDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -613,20 +612,20 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
 
           <Card className="md:col-span-2 xl:col-span-1">
             <CardHeader>
-              <CardTitle>Search engine listing</CardTitle>
+              <CardTitle>Хайлтын системд харагдах байдал</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
               <div className="rounded-lg bg-background p-3 ring-1 ring-foreground/10">
                 <p className="truncate text-xs text-muted-foreground">{url}</p>
-                <p className="mt-0.5 truncate text-base text-sky-900">{metaTitle || name || "Product title"}</p>
+                <p className="mt-0.5 truncate text-base text-sky-900">{metaTitle || name || "Барааны гарчиг"}</p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                  {metaDescription || "Add a meta description to control how this product appears in search results."}
+                  {metaDescription || "Хайлтын үр дүнд харагдах тайлбараа бичнэ үү."}
                 </p>
               </div>
-              <Field label="Meta title" id="meta-title" hint={`${metaTitle.length}/60`}>
+              <Field label="SEO гарчиг" id="meta-title" hint={`${metaTitle.length}/60`}>
                 <Input id="meta-title" value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} disabled={generating} />
               </Field>
-              <Field label="Meta description" id="meta-description" hint={`${metaDescription.length}/155`}>
+              <Field label="SEO тайлбар" id="meta-description" hint={`${metaDescription.length}/155`}>
                 <Textarea
                   id="meta-description"
                   rows={3}
@@ -643,42 +642,42 @@ export function ProductEditor({ product, categories }: { product?: AdminProduct;
       {/* ---------------- Sticky save bar ---------------- */}
       <div className="fixed right-0 bottom-0 left-60 z-30 border-t bg-background/95 backdrop-blur">
         <div className="flex h-16 items-center gap-2 px-8">
-          <p className="mr-auto text-sm text-muted-foreground">{isNew ? "New product, not saved yet" : `Editing ${product.name}`}</p>
+          <p className="mr-auto text-sm text-muted-foreground">{isNew ? "Шинэ бараа, хадгалаагүй" : `${product.name} засварлаж байна`}</p>
           {!isNew && status !== "archived" && (
             <AlertDialog open={archiveOpen} onOpenChange={setArchiveOpen}>
               <AlertDialogTrigger render={<Button type="button" variant="ghost" />}>
-                <ArchiveIcon /> Archive
+                <ArchiveIcon /> Архивлах
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Archive {product.name}?</AlertDialogTitle>
+                  <AlertDialogTitle>{product.name}-г архивлах уу?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    It will be hidden from the store and search. Past orders keep their history, and you can restore it any time.
+                    Дэлгүүр болон хайлтаас нуугдана. Өмнөх захиалгын түүх хэвээр үлдэх бөгөөд хүссэн үедээ сэргээж болно.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>Болих</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
                     onClick={async () => {
                       await setProductStatus(product.id, "archived");
                       setStatus("archived");
                       setArchiveOpen(false);
-                      toast.success("Product archived", { description: product.name });
+                      toast.success("Архивлагдлаа", { description: product.name });
                     }}
                   >
-                    Archive
+                    Архивлах
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
           )}
           <Link href="/admin/products" className={cn(buttonVariants({ variant: "outline" }))}>
-            Discard
+            Болих
           </Link>
           <Button type="submit" disabled={saving || uploading > 0 || videoProgress !== null}>
             {saving && <Loader2Icon className="animate-spin" />}
-            {isNew ? "Create product" : "Save changes"}
+            {isNew ? "Бараа нэмэх" : "Хадгалах"}
           </Button>
         </div>
       </div>

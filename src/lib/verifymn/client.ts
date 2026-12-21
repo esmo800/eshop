@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { BankLink } from "@/db/schema";
 import { classifyVerifyError, type VerifyErrorKind } from "./errors";
+import { mockPaymentsAllowed } from "./mode";
 import { mockCreateInvoice, mockCreateReceipt, mockGetInvoice, mockReturnReceipt } from "./mock";
 
 // Verify.MN QPay client (OpenAPI 1.42.0, https://api.verify.mn). Every call returns a result instead of throwing,
@@ -39,7 +40,7 @@ const InvoiceSchema = z.object({
 export function verifyMode(): "live" | "mock" {
   const mode = process.env.VERIFY_MN_MODE === "live" ? "live" : "mock";
   // env.ts already refuses to boot like this; checked again here because this is where money moves.
-  if (mode === "mock" && process.env.VERCEL_ENV === "production") throw new Error("VERIFY_MN_MODE=mock is not allowed in production");
+  if (mode === "mock" && !mockPaymentsAllowed()) throw new Error("VERIFY_MN_MODE=mock is not allowed in production");
   return mode;
 }
 

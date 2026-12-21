@@ -20,12 +20,12 @@ export function WishlistGrid() {
         <span className="grid size-14 place-items-center rounded-full bg-secondary">
           <HeartIcon className="size-6 text-caramel" />
         </span>
-        <h2 className="mt-5 font-heading text-2xl font-medium">Nothing saved yet</h2>
+        <h2 className="mt-5 font-heading text-2xl font-medium">Хадгалсан бараа алга</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Tap the heart on anything you love and it’ll wait for you here, on every device you sign in to.
+          Таалагдсан бараан дээрх зүрхийг дарвал энд хадгалагдана. Нэвтэрсэн бүх төхөөрөмж дээрээ харна.
         </p>
         <Link href="/products" className={cn(buttonVariants(), "mt-6 h-12 rounded-full px-7")}>
-          Start browsing
+          Бараа үзэх
         </Link>
       </div>
     );
@@ -44,7 +44,7 @@ export function WishlistGrid() {
               disabled={soldOut}
               onClick={() => addToCart({ slug: p.slug, color: p.colors?.[0]?.name, size, qty: 1 })}
             >
-              {soldOut ? "Sold out" : "Add to cart"}
+              {soldOut ? "Дууссан" : "Сагсанд нэмэх"}
             </Button>
           </div>
         );

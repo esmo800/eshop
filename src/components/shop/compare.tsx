@@ -32,7 +32,7 @@ export function CompareTray() {
               <button
                 type="button"
                 onClick={() => toggleCompare(p.slug)}
-                aria-label={`Remove ${p.name} from compare`}
+                aria-label={`${p.name}-г харьцуулалтаас хасах`}
                 className="absolute inset-0 grid place-items-center bg-foreground/50 text-background opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
               >
                 <XIcon className="size-4" />
@@ -44,29 +44,29 @@ export function CompareTray() {
         )}
       </ul>
       <p className="hidden text-xs text-muted-foreground sm:block">
-        {items.length} of {MAX_COMPARE}
+        {items.length}/{MAX_COMPARE}
       </p>
       <Button variant="ghost" size="sm" className="ml-auto" onClick={clearCompare}>
-        Clear
+        Цэвэрлэх
       </Button>
       <Link
         href="/compare"
         aria-disabled={items.length < 2}
         className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-full px-5", items.length < 2 && "pointer-events-none opacity-50")}
       >
-        Compare{items.length > 1 && ` ${items.length}`}
+        Харьцуулах{items.length > 1 && ` (${items.length})`}
       </Link>
     </div>
   );
 }
 
-// ponytail: verdict derived from the data on the client; Phase 5 swaps in a generateObject call.
+// Derived from catalog data on the client (price, rating, review count): no AI and no invented claims.
 function verdict(items: Product[]) {
   const cheapest = items.reduce((a, b) => (b.priceMnt < a.priceMnt ? b : a));
   const loved = items.reduce((a, b) => (b.rating > a.rating || (b.rating === a.rating && b.reviewCount > a.reviewCount) ? b : a));
   return [
-    { label: "Best value", product: cheapest, why: `Lowest price at ${formatPrice(cheapest.priceMnt)}, with a ${cheapest.rating}★ rating.` },
-    { label: "Most loved", product: loved, why: `${loved.rating}★ across ${loved.reviewCount} reviews — customers mention the finish and quality.` },
+    { label: "Хамгийн хямд", product: cheapest, why: `Хамгийн бага үнэ ${formatPrice(cheapest.priceMnt)}, үнэлгээ ${cheapest.rating}★.` },
+    { label: "Хамгийн өндөр үнэлгээтэй", product: loved, why: `${loved.reviewCount} сэтгэгдлээр ${loved.rating}★.` },
   ];
 }
 
@@ -79,9 +79,9 @@ export function CompareView() {
     return (
       <div className="space-y-12">
         <div className="rounded-2xl border border-dashed px-6 py-14 text-center">
-          <p className="font-heading text-2xl">Nothing to compare yet</p>
+          <p className="font-heading text-2xl">Харьцуулах бараа алга</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            Tap “Compare” on up to {MAX_COMPARE} pieces and we’ll line them up side by side, with an AI summary of the differences.
+            {MAX_COMPARE} хүртэлх бараан дээр “Харьцуулах” дарвал зэрэгцүүлж, ялгааг нь товч дүгнэж харуулна.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
@@ -95,22 +95,22 @@ export function CompareView() {
 
   const specLabels = [...new Set(items.flatMap((p) => p.specs.map(([label]) => label)))];
   const rows: [string, (p: Product) => React.ReactNode][] = [
-    ["Price", (p) => (
+    ["Үнэ", (p) => (
       <span className="font-semibold">
         {formatPrice(p.priceMnt)} {p.compareAtMnt && <s className="font-normal text-muted-foreground">{formatPrice(p.compareAtMnt)}</s>}
       </span>
     )],
-    ["Rating", (p) => (
+    ["Үнэлгээ", (p) => (
       <span className="flex items-center gap-1">
         <StarIcon className="size-3.5 fill-caramel text-caramel" /> {p.rating} <span className="text-muted-foreground">({p.reviewCount})</span>
       </span>
     )],
-    ["Category", (p) => p.categoryName],
+    ["Ангилал", (p) => p.categoryName],
     ["Availability", (p) => (p.stock === 0 ? "Sold out" : p.stock <= LOW_STOCK ? <span className="text-caramel">Only {p.stock} left</span> : "In stock")],
-    ["Colors", (p) => p.colors?.map((c) => c.name).join(", ") ?? "—"],
-    ["Sizes", (p) => p.sizes?.join(" · ") ?? "One size"],
+    ["Өнгө", (p) => p.colors?.map((c) => c.name).join(", ") ?? "—"],
+    ["Хэмжээ", (p) => p.sizes?.join(" · ") ?? "Нэг хэмжээ"],
     ...specLabels.map((label): [string, (p: Product) => React.ReactNode] => [label, (p) => p.specs.find(([l]) => l === label)?.[1] ?? "—"]),
-    ["Highlights", (p) => (
+    ["Онцлог", (p) => (
       <ul className="space-y-1.5">
         {p.highlights.map((h) => (
           <li key={h} className="flex gap-2">
@@ -126,7 +126,7 @@ export function CompareView() {
       {items.length > 1 && (
         <section className="rounded-2xl bg-secondary p-6 sm:p-8">
           <p className="flex items-center gap-2 text-xs font-medium tracking-wider uppercase">
-            <SparklesIcon className="size-4 text-caramel" /> AI summary
+            <SparklesIcon className="size-4 text-caramel" /> Товч дүгнэлт
           </p>
           <div className="mt-5 grid gap-6 sm:grid-cols-2">
             {verdict(items).map((v) => (
@@ -137,7 +137,7 @@ export function CompareView() {
               </div>
             ))}
           </div>
-          <p className="mt-6 text-xs text-muted-foreground">Generated from product specs and reviews. Double-check dimensions before you buy.</p>
+          <p className="mt-6 text-xs text-muted-foreground">Үнэ, үнэлгээ, сэтгэгдлийн тооноос гаргасан. Худалдан авахаасаа өмнө хэмжээг нь нягтлаарай.</p>
         </section>
       )}
 
@@ -147,7 +147,7 @@ export function CompareView() {
             <tr>
               <th className="w-32 sm:w-40">
                 <Button variant="ghost" size="sm" onClick={clearCompare} className="text-muted-foreground">
-                  Clear all
+                  Бүгдийг цэвэрлэх
                 </Button>
               </th>
               {items.map((p) => (
@@ -158,7 +158,7 @@ export function CompareView() {
                       variant="secondary"
                       size="icon-sm"
                       className="absolute top-2 right-2 rounded-full bg-background/90"
-                      aria-label={`Remove ${p.name}`}
+                      aria-label={`${p.name}-г хасах`}
                       onClick={() => toggleCompare(p.slug)}
                     >
                       <XIcon />
@@ -169,11 +169,11 @@ export function CompareView() {
                   </Link>
                   {p.sizes || (p.colors?.length ?? 0) > 1 ? (
                     <Link href={`/products/${p.slug}`} className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-9 w-full rounded-full")}>
-                      Choose options
+                      Сонголт хийх
                     </Link>
                   ) : (
                     <Button className="mt-3 h-9 w-full rounded-full" onClick={() => addToCart({ slug: p.slug, qty: 1 })}>
-                      Add to bag
+                      Сагсанд нэмэх
                     </Button>
                   )}
                 </th>
@@ -199,11 +199,10 @@ export function CompareView() {
 
       {items.length < MAX_COMPARE && (
         <p className="text-sm text-muted-foreground">
-          Add up to {MAX_COMPARE - items.length} more from the{" "}
           <Link href="/products" className="text-foreground underline underline-offset-4">
-            shop
-          </Link>
-          .
+            Дэлгүүрээс
+          </Link>{" "}
+          дахиад {MAX_COMPARE - items.length} хүртэл бараа нэмж болно.
         </p>
       )}
     </div>

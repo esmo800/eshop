@@ -44,9 +44,14 @@ export function StoreProvider({ catalog, children }: { catalog: Catalog; childre
   const getProduct = (slug: string) => catalog.products.find((p) => p.slug === slug);
 
   useEffect(() => {
-    const saved = localStorage.getItem("compare");
+    // localStorage is user-editable: keep only a short list of strings, and ignore anything that doesn't parse.
+    let saved: unknown = [];
+    try {
+      saved = JSON.parse(localStorage.getItem("compare") ?? "[]");
+    } catch {}
+    const slugs = Array.isArray(saved) ? saved.filter((s): s is string => typeof s === "string").slice(0, MAX_COMPARE) : [];
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
-    if (saved) setCompare(JSON.parse(saved));
+    if (slugs.length) setCompare(slugs);
   }, []);
   // Persist on change (not in an effect: a write-on-mount would clobber the saved list).
   const saveCompare = (next: string[]) => {
@@ -60,7 +65,7 @@ export function StoreProvider({ catalog, children }: { catalog: Catalog; childre
     setCart(next);
     action().then(setCart, (err: Error) => {
       setCart(before);
-      toast.error("Couldn’t update your bag", { description: err.message });
+      toast.error("Сагсыг шинэчилж чадсангүй", { description: err.message });
     });
   }
   const lineOf = (key: string) => cart.find((l) => lineKey(l) === key);
@@ -78,7 +83,7 @@ export function StoreProvider({ catalog, children }: { catalog: Catalog; childre
       const exists = cart.some((l) => lineKey(l) === key);
       syncCart(exists ? cart.map((l) => (lineKey(l) === key ? { ...l, qty: l.qty + line.qty } : l)) : [...cart, line], () => cartActions.addToCart(line));
       if (openDrawer) setCartOpen(true);
-      else toast("Added to bag", { description: getProduct(line.slug)?.name });
+      else toast("Сагсанд нэмэгдлээ", { description: getProduct(line.slug)?.name });
     },
     setQty(key, qty) {
       const line = lineOf(key);
@@ -98,20 +103,21 @@ export function StoreProvider({ catalog, children }: { catalog: Catalog; childre
         (now) => {
           if (now === null) {
             setWishlist(before);
-            return void toast("Sign in to save pieces", { action: <Link href="/auth/sign-in" className="ml-auto text-sm font-medium underline underline-offset-4">Sign in</Link> });
+            const signIn = `/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`;
+            return void toast("Бараа хадгалахын тулд нэвтэрнэ үү", { action: <Link href={signIn} className="ml-auto text-sm font-medium underline underline-offset-4">Нэвтрэх</Link> });
           }
-          toast(now ? "Saved to wishlist" : "Removed from wishlist", { description: getProduct(slug)?.name });
+          toast(now ? "Хадгалагдлаа" : "Хадгалснаас хасагдлаа", { description: getProduct(slug)?.name });
         },
         () => {
           setWishlist(before);
-          toast.error("Couldn’t update your wishlist");
+          toast.error("Хадгалсан барааг шинэчилж чадсангүй");
         },
       );
     },
     compare,
     toggleCompare(slug) {
       if (compare.includes(slug)) return saveCompare(compare.filter((s) => s !== slug));
-      if (compare.length >= MAX_COMPARE) return void toast(`You can compare up to ${MAX_COMPARE} pieces`);
+      if (compare.length >= MAX_COMPARE) return void toast(`${MAX_COMPARE} хүртэлх бараа харьцуулах боломжтой`);
       saveCompare([...compare, slug]);
     },
     clearCompare: () => saveCompare([]),

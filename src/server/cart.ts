@@ -96,7 +96,7 @@ async function variantId(line: Omit<CartLine, "qty">) {
         line.size ? eq(s.productVariants.size, line.size) : isNull(s.productVariants.size),
       ),
     );
-  if (!v) throw new Error("That option is no longer available");
+  if (!v) throw new Error("Энэ сонголт одоо байхгүй байна");
   return v.id;
 }
 
@@ -142,7 +142,7 @@ export async function toggleWishlist(slug: string): Promise<boolean | null> {
   const user = await getUser();
   if (!user) return null;
   const [product] = await db.select({ id: s.products.id }).from(s.products).where(eq(s.products.slug, z.string().max(200).parse(slug)));
-  if (!product) throw new Error("Product not found");
+  if (!product) throw new Error("Бараа олдсонгүй");
   const removed = await db
     .delete(s.wishlistItems)
     .where(and(eq(s.wishlistItems.userId, user.id), eq(s.wishlistItems.productId, product.id)))
@@ -163,7 +163,7 @@ export async function startCheckout(): Promise<{ url: string } | { error: string
   const user = await getUser();
   if (!user) return { signIn: true };
   const cartId = await findCart(false);
-  if (!cartId) return { error: "Your bag is empty." };
+  if (!cartId) return { error: "Таны сагс хоосон байна." };
 
   let order;
   const lowStock: LowStockRow[] = [];

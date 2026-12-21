@@ -1,17 +1,14 @@
 "use client";
 
-import { useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Loader2Icon, LockIcon, MinusIcon, PlusIcon, RotateCcwIcon, ShoppingBagIcon, TruckIcon, XIcon } from "lucide-react";
+import { LockIcon, MinusIcon, PlusIcon, RotateCcwIcon, ShoppingBagIcon, TruckIcon, XIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "sonner";
 import { FREE_SHIPPING_MNT, STANDARD_SHIPPING_MNT } from "@/lib/catalog";
 import { cn, formatPrice } from "@/lib/utils";
-import { startCheckout } from "@/server/cart";
+import { vatIncluded } from "@/lib/config";
 import { useCartDetails, useStore } from "./store";
 
 type Line = ReturnType<typeof useCartDetails>["lines"][number];
@@ -24,10 +21,10 @@ export function FreeShippingMeter({ subtotalMnt }: { subtotalMnt: number }) {
         <TruckIcon className="size-4 text-caramel" />
         {left > 0 ? (
           <span>
-            You’re <strong className="font-semibold">{formatPrice(left)}</strong> away from free shipping
+            Дахиад <strong className="font-semibold">{formatPrice(left)}</strong>-ийн бараа авбал УБ-д хүргэлт үнэгүй
           </span>
         ) : (
-          <span>You’ve unlocked free shipping</span>
+          <span>УБ-д стандарт хүргэлт үнэгүй боллоо</span>
         )}
       </p>
       <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
@@ -41,7 +38,7 @@ export function CartLineItem({ line, onNavigate, large }: { line: Line; onNaviga
   const { setQty, removeLine } = useStore();
   const { product } = line;
   const image = product.colors?.find((c) => c.name === line.color)?.image ?? product.image;
-  const options = [line.color, line.size && `Size ${line.size}`].filter(Boolean).join(" · ");
+  const options = [line.color, line.size && `Хэмжээ ${line.size}`].filter(Boolean).join(" · ");
   const href = `/products/${product.slug}`;
 
   return (
@@ -56,15 +53,15 @@ export function CartLineItem({ line, onNavigate, large }: { line: Line; onNaviga
               {product.name}
             </Link>
             {options && <p className="mt-0.5 text-xs text-muted-foreground">{options}</p>}
-            {large && <p className="mt-1 text-sm text-muted-foreground">{formatPrice(line.unitPriceMnt)} each</p>}
+            {large && <p className="mt-1 text-sm text-muted-foreground">Нэгж үнэ {formatPrice(line.unitPriceMnt)}</p>}
           </div>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${product.name}`} onClick={() => removeLine(line.key)} className="-mt-1 -mr-1 text-muted-foreground">
+          <Button variant="ghost" size="icon-sm" aria-label={`${product.name}-г хасах`} onClick={() => removeLine(line.key)} className="-mt-1 -mr-1 text-muted-foreground">
             <XIcon />
           </Button>
         </div>
         <div className="mt-auto flex items-center justify-between pt-3">
           <div className="flex h-8 items-center rounded-full border">
-            <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Decrease quantity" disabled={line.qty <= 1} onClick={() => setQty(line.key, line.qty - 1)}>
+            <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Тоо хасах" disabled={line.qty <= 1} onClick={() => setQty(line.key, line.qty - 1)}>
               <MinusIcon />
             </Button>
             <span className="w-7 text-center text-sm tabular-nums" aria-live="polite">
@@ -74,7 +71,7 @@ export function CartLineItem({ line, onNavigate, large }: { line: Line; onNaviga
               variant="ghost"
               size="icon-sm"
               className="rounded-full"
-              aria-label="Increase quantity"
+              aria-label="Тоо нэмэх"
               disabled={line.qty >= product.stock}
               onClick={() => setQty(line.key, line.qty + 1)}
             >
@@ -83,29 +80,24 @@ export function CartLineItem({ line, onNavigate, large }: { line: Line; onNaviga
           </div>
           <p className="font-medium tabular-nums">{formatPrice(line.lineTotalMnt)}</p>
         </div>
+        {/* A merged guest cart (or a sale elsewhere) can leave a line above stock; checkout rechecks it. */}
+        {line.qty > product.stock && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {product.stock === 0 ? "Энэ бараа дууссан. Сагснаас хасна уу." : `Нөөцөд ердөө ${product.stock} ширхэг байна. Тоогоо багасгана уу.`}
+          </p>
+        )}
       </div>
     </li>
   );
 }
 
 function CheckoutButton({ className, children }: { className?: string; children: React.ReactNode }) {
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  const checkout = () =>
-    start(async () => {
-      const res = await startCheckout().catch(() => ({ error: "Something went wrong. Please try again." }));
-      if ("url" in res) return location.assign(res.url); // stays pending until the pay page loads
-      if ("signIn" in res) {
-        toast("Sign in to check out", { description: "Your bag is saved and comes with you." });
-        return router.push("/auth/sign-in?next=/cart");
-      }
-      toast.error("Couldn’t start checkout", { description: res.error });
-    });
+  const { setCartOpen } = useStore();
+  // Signed-out shoppers are sent to sign-in by the proxy and come back here; the bag is kept and merged.
   return (
-    <Button size="lg" className={className} disabled={pending} onClick={checkout}>
-      {pending && <Loader2Icon className="animate-spin" />}
+    <Link href="/checkout" onClick={() => setCartOpen(false)} className={cn(buttonVariants({ size: "lg" }), className)}>
       {children}
-    </Button>
+    </Link>
   );
 }
 
@@ -115,10 +107,10 @@ export function EmptyBag({ onNavigate }: { onNavigate?: () => void }) {
       <span className="grid size-16 place-items-center rounded-full bg-secondary">
         <ShoppingBagIcon className="size-6" />
       </span>
-      <p className="mt-5 font-heading text-2xl">Your bag is empty</p>
-      <p className="mt-2 max-w-xs text-sm text-muted-foreground">Quiet pieces for considered homes are waiting. Start with something small.</p>
+      <p className="mt-5 font-heading text-2xl">Таны сагс хоосон байна</p>
+      <p className="mt-2 max-w-xs text-sm text-muted-foreground">Гэр орондоо тохирох шилмэл эд зүйлс таныг хүлээж байна. Жижиг зүйлээс эхлээрэй.</p>
       <Link href="/products" onClick={onNavigate} className={cn(buttonVariants({ size: "lg" }), "mt-6 h-11 rounded-full px-6")}>
-        Browse the shop
+        Дэлгүүр үзэх
       </Link>
     </div>
   );
@@ -134,8 +126,8 @@ export function CartSheet() {
     <Sheet open={cartOpen} onOpenChange={setCartOpen}>
       <SheetContent className="w-full gap-0 sm:max-w-md">
         <SheetHeader className="border-b px-6 py-5">
-          <SheetTitle className="font-heading text-2xl font-normal">Your bag {count > 0 && <span className="text-muted-foreground">({count})</span>}</SheetTitle>
-          <SheetDescription className="sr-only">Items in your bag</SheetDescription>
+          <SheetTitle className="font-heading text-2xl font-normal">Таны сагс {count > 0 && <span className="text-muted-foreground">({count})</span>}</SheetTitle>
+          <SheetDescription className="sr-only">Сагсанд байгаа бараа</SheetDescription>
         </SheetHeader>
 
         {lines.length === 0 ? (
@@ -152,13 +144,13 @@ export function CartSheet() {
             </ul>
             <SheetFooter className="gap-3 border-t bg-muted/40 px-6 py-5">
               <div className="flex items-baseline justify-between">
-                <span>Subtotal</span>
+                <span>Барааны дүн</span>
                 <span className="text-lg font-semibold tabular-nums">{formatPrice(subtotalMnt)}</span>
               </div>
-              <p className="text-xs text-muted-foreground">Shipping and taxes calculated at checkout.</p>
-              <CheckoutButton className="h-12 rounded-full">Checkout</CheckoutButton>
+              <p className="text-xs text-muted-foreground">Үнэд НӨАТ багтсан. Хүргэлтийн үнийг хаягаар тооцно.</p>
+              <CheckoutButton className="h-12 rounded-full">Захиалах</CheckoutButton>
               <Link href="/cart" onClick={close} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 rounded-full")}>
-                View bag
+                Сагс харах
               </Link>
             </SheetFooter>
           </>
@@ -188,40 +180,42 @@ export function CartView() {
           ))}
         </ul>
         <Link href="/products" className="mt-6 inline-block text-sm underline underline-offset-4">
-          Continue shopping
+          Үргэлжлүүлэн үзэх
         </Link>
       </div>
 
       <aside className="h-fit space-y-5 rounded-2xl border bg-card p-6 lg:sticky lg:top-28">
-        <h2 className="font-heading text-2xl">Order summary</h2>
+        <h2 className="font-heading text-2xl">Захиалгын дүн</h2>
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Subtotal ({count} items)</dt>
+            <dt className="text-muted-foreground">Барааны дүн ({count} бараа)</dt>
             <dd className="tabular-nums">{formatPrice(subtotalMnt)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Shipping</dt>
-            <dd>{shippingMnt ? formatPrice(shippingMnt) : "Free"}</dd>
+            <dt className="text-muted-foreground">Хүргэлт (УБ, стандарт)</dt>
+            <dd>{shippingMnt ? formatPrice(shippingMnt) : "Үнэгүй"}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Taxes</dt>
-            <dd className="text-muted-foreground">Calculated at checkout</dd>
+            <dt className="text-muted-foreground">Үүнд НӨАТ (10%)</dt>
+            <dd className="text-muted-foreground tabular-nums">{formatPrice(vatIncluded(subtotalMnt + shippingMnt))}</dd>
           </div>
           <div className="flex justify-between border-t pt-4 text-base font-semibold">
-            <dt>Estimated total</dt>
+            <dt>Нийт дүн (урьдчилсан)</dt>
             <dd className="tabular-nums">{formatPrice(subtotalMnt + shippingMnt)}</dd>
           </div>
         </dl>
         <CheckoutButton className="h-12 w-full rounded-full">
-          <LockIcon /> Secure checkout
+          <LockIcon /> Захиалах
         </CheckoutButton>
-        <p className="text-center text-xs text-muted-foreground">Төлбөрийг QPay-ээр (Verify.MN) хийнэ.</p>
+        <p className="text-center text-xs text-muted-foreground">
+          Төлбөрийг QPay-ээр (Verify.MN) хийнэ. Шуурхай болон орон нутгийн хүргэлтийн үнийг дараагийн алхамд сонгоно.
+        </p>
         <ul className="space-y-2.5 border-t pt-5 text-sm text-muted-foreground">
           <li className="flex items-center gap-2.5">
-            <RotateCcwIcon className="size-4" /> Free returns within 30 days
+            <RotateCcwIcon className="size-4" /> Хуулийн дагуу буцаалт
           </li>
           <li className="flex items-center gap-2.5">
-            <TruckIcon className="size-4" /> Ships in 1–2 business days
+            <TruckIcon className="size-4" /> 1–2 ажлын өдөрт хүргэлтэд гарна
           </li>
         </ul>
       </aside>

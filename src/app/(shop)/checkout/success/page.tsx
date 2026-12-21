@@ -11,12 +11,12 @@ import { requireUser } from "@/lib/auth/server";
 import { confirmCheckout } from "@/server/checkout";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Order confirmed" };
+export const metadata: Metadata = { title: "Захиалга баталгаажлаа", robots: { index: false } };
 
 const NEXT_STEPS = [
-  ["We pack it", "Your order is packed at our Brooklyn studio within one business day."],
-  ["It ships", "You’ll get an email with your tracking link as soon as it leaves us."],
-  ["Track anytime", "Follow every step from Orders in your account."],
+  ["Бид савлана", "Таны захиалгыг ажлын нэг өдрийн дотор савлан бэлтгэнэ."],
+  ["Хүргэлтэд гарна", "Хүргэлтэд гармагц жолоочийн утас эсвэл хяналтын дугаарыг имэйлээр илгээнэ."],
+  ["Хүссэн үедээ хянах", "Захиалгын явцыг бүртгэлийн «Захиалгууд» хэсгээс харна уу."],
 ];
 
 export default function CheckoutSuccessPage({ searchParams }: PageProps<"/checkout/success">) {
@@ -31,24 +31,26 @@ async function Confirmation({ searchParams }: Pick<PageProps<"/checkout/success"
   const [user, { order: orderParam }] = await Promise.all([requireUser(), searchParams]);
   const id = Number(orderParam);
   const order = Number.isSafeInteger(id) ? await confirmCheckout(id, user.id) : undefined;
-  if (!order || order.status === "pending" || order.status === "cancelled") redirect("/account/orders");
+  if (!order) redirect("/account/orders");
+  // Only the server's own payment record makes an order paid; anything else goes back to the pay page.
+  if (order.status === "pending" || order.status === "cancelled") redirect(`/checkout/pay/${order.id}`);
   return (
     <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6 md:pt-16">
       <div className="flex flex-col items-center text-center">
         <span className="grid size-14 place-items-center rounded-full bg-foreground text-background">
           <CheckIcon className="size-6" strokeWidth={2.5} />
         </span>
-        <Eyebrow className="mt-6">Order confirmed</Eyebrow>
-        <h1 className="mt-3 font-heading text-4xl font-medium tracking-tight md:text-5xl">Thank you, {user.name.split(" ")[0]}.</h1>
+        <Eyebrow className="mt-6">Төлбөр баталгаажлаа</Eyebrow>
+        <h1 className="mt-3 font-heading text-4xl font-medium tracking-tight md:text-5xl">Баярлалаа, {user.name.split(" ")[0]}.</h1>
         <p className="mt-3 max-w-md text-muted-foreground">
-          Order <span className="font-medium text-foreground">{order.number}</span> is in. We emailed a receipt to{" "}
-          <span className="font-medium text-foreground">{user.email}</span>.
+          <span className="font-medium text-foreground">{order.number}</span> дугаартай захиалга баталгаажлаа. Баримтыг{" "}
+          <span className="font-medium text-foreground">{user.email}</span> хаяг руу илгээлээ.
         </p>
       </div>
 
       <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
         <section className="rounded-2xl border bg-card p-5 sm:p-6">
-          <h2 className="font-heading text-xl font-medium">Your order</h2>
+          <h2 className="font-heading text-xl font-medium">Таны захиалга</h2>
           <div className="mt-5">
             <OrderItems order={order} />
           </div>
@@ -59,12 +61,12 @@ async function Confirmation({ searchParams }: Pick<PageProps<"/checkout/success"
 
         <div className="space-y-6">
           <section className="rounded-2xl border bg-card p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-medium">Shipping to</h2>
+            <h2 className="font-heading text-xl font-medium">Хүргэх хаяг</h2>
             <p className="mt-4 text-sm font-medium">{order.shippingAddress.name}</p>
             <AddressLines address={order.shippingAddress} />
           </section>
           <section className="rounded-2xl bg-secondary p-5 sm:p-6">
-            <h2 className="font-heading text-xl font-medium">What happens next</h2>
+            <h2 className="font-heading text-xl font-medium">Цаашид юу болох вэ</h2>
             <ol className="mt-5 space-y-4">
               {NEXT_STEPS.map(([title, body], i) => (
                 <li key={title} className="flex gap-3">
@@ -82,10 +84,10 @@ async function Confirmation({ searchParams }: Pick<PageProps<"/checkout/success"
 
       <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
         <Link href={`/account/orders/${order.id}`} className={cn(buttonVariants(), "h-12 rounded-full px-7")}>
-          View order
+          Захиалга харах
         </Link>
         <Link href="/products" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-full px-7")}>
-          Continue shopping
+          Дэлгүүр үргэлжлүүлэх
         </Link>
       </div>
     </div>

@@ -7,8 +7,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatDate, formatPrice } from "@/lib/utils";
 
-const config = { revenue: { label: "Revenue", color: "var(--chart-1)" } } satisfies ChartConfig;
-const short = (d: string) => formatDate(d).replace(/, \d{4}$/, "");
+const config = { revenue: { label: "Орлого", color: "var(--chart-1)" } } satisfies ChartConfig;
+const short = (d: string) => formatDate(d).slice(5); // "12.06"
 
 export function RevenueChart({ series }: { series: { date: string; revenueMnt: number }[] }) {
   const [range, setRange] = useState("30");
@@ -18,14 +18,14 @@ export function RevenueChart({ series }: { series: { date: string; revenueMnt: n
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Revenue</CardTitle>
+        <CardTitle>Орлого</CardTitle>
         <CardDescription>
-          {formatPrice(Math.round(total))} over the last {range} days
+          Сүүлийн {range} хоногт {formatPrice(Math.round(total))}
         </CardDescription>
         <CardAction>
           <ToggleGroup variant="outline" size="sm" value={[range]} onValueChange={(v) => v[0] && setRange(v[0])}>
-            <ToggleGroupItem value="30">30d</ToggleGroupItem>
-            <ToggleGroupItem value="90">90d</ToggleGroupItem>
+            <ToggleGroupItem value="30">30 хоног</ToggleGroupItem>
+            <ToggleGroupItem value="90">90 хоног</ToggleGroupItem>
           </ToggleGroup>
         </CardAction>
       </CardHeader>

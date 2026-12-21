@@ -9,6 +9,7 @@ import {
   WebhookIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
+import { AlertsPanel } from "@/components/admin/alerts-panel";
 import { ReindexButton } from "@/components/admin/reindex-button";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { OrderStatusBadge, Pill } from "@/components/admin/status-badge";
@@ -34,7 +35,7 @@ import { requireAdmin } from "@/lib/auth/server";
 import { getDashboard } from "@/server/orders";
 
 export const metadata: Metadata = {
-  title: { absolute: "Dashboard · Maison Admin" },
+  title: { absolute: "Хянах самбар · Maison Admin" },
 };
 
 const viewAll = cn(
@@ -43,23 +44,25 @@ const viewAll = cn(
 );
 
 export default async function DashboardPage() {
-  const [user, { kpis, revenueSeries, topProducts, lowStock: lowStockVariants, recentOrders, webhookFailures }] = await Promise.all([requireAdmin(), getDashboard()]);
+  const [user, { kpis, revenueSeries, topProducts, lowStock: lowStockVariants, recentOrders, webhookFailures, alerts, needsRefund }] = await Promise.all([requireAdmin(), getDashboard()]);
   return (
     <>
       <PageHeader
-        title={`Hello, ${user.name.split(" ")[0]}`}
-        description="Here's how the store is doing today."
+        title={`Сайн байна уу, ${user.name.split(" ")[0]}`}
+        description="Дэлгүүрийн өнөөдрийн байдал."
         actions={
           <>
             <ReindexButton />
             <Link href="/admin/products/new" className={buttonVariants()}>
-              <PlusIcon /> New product
+              <PlusIcon /> Шинэ бараа
             </Link>
           </>
         }
       />
 
       <div className="grid gap-6 p-8">
+        <AlertsPanel alerts={alerts} needsRefund={needsRefund} />
+
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {kpis.map((k) => (
             <Card key={k.label}>
@@ -88,7 +91,7 @@ export default async function DashboardPage() {
                   </span>
                 )}
                 {k.hint}
-                {k.delta !== null && " vs prior"}
+                {k.delta !== null && " · өмнөх 30 хоногтой харьцуулахад"}
               </CardContent>
             </Card>
           ))}
@@ -100,8 +103,8 @@ export default async function DashboardPage() {
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Top products</CardTitle>
-              <CardDescription>By revenue, last 30 days</CardDescription>
+              <CardTitle>Шилдэг бараа</CardTitle>
+              <CardDescription>Орлогоор, сүүлийн 30 хоног</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
               {topProducts.map((p, i) => (
@@ -125,7 +128,7 @@ export default async function DashboardPage() {
                       {p.name}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {p.units} sold
+                      {p.units} ширхэг зарагдсан
                     </p>
                   </div>
                   <span className="font-medium tabular-nums">
@@ -140,10 +143,10 @@ export default async function DashboardPage() {
         <section className="grid gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <CardHeader>
-              <CardTitle>Recent orders</CardTitle>
+              <CardTitle>Сүүлийн захиалгууд</CardTitle>
               <CardAction>
                 <Link href="/admin/orders" className={viewAll}>
-                  View all
+                  Бүгдийг харах
                 </Link>
               </CardAction>
             </CardHeader>
@@ -151,11 +154,11 @@ export default async function DashboardPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Order</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="pr-4 text-right">Total</TableHead>
+                    <TableHead className="pl-4">Захиалга</TableHead>
+                    <TableHead>Хэрэглэгч</TableHead>
+                    <TableHead>Төлөв</TableHead>
+                    <TableHead>Огноо</TableHead>
+                    <TableHead className="pr-4 text-right">Дүн</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -188,18 +191,18 @@ export default async function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Low stock</CardTitle>
+              <CardTitle>Нөөц багассан</CardTitle>
               <CardDescription>
-                {lowStockVariants.length} variants need restocking
+                {lowStockVariants.length} хувилбарыг нөхөх шаардлагатай
               </CardDescription>
               <CardAction>
                 <Link href="/admin/inventory" className={viewAll}>
-                  Inventory
+                  Нөөц
                 </Link>
               </CardAction>
             </CardHeader>
             <CardContent className="grid gap-2.5">
-              {lowStockVariants.length === 0 && <p className="text-sm text-muted-foreground">Everything is well stocked.</p>}
+              {lowStockVariants.length === 0 && <p className="text-sm text-muted-foreground">Бүх барааны нөөц хангалттай.</p>}
               {lowStockVariants.slice(0, 7).map((v) => (
                 <div
                   key={v.sku}
@@ -212,7 +215,7 @@ export default async function DashboardPage() {
                     </p>
                   </div>
                   <Pill tone={v.stock === 0 ? "bad" : "warn"}>
-                    {v.stock} left
+                    {v.stock} үлдсэн
                   </Pill>
                 </div>
               ))}
@@ -224,8 +227,7 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <WebhookIcon className="size-4 text-destructive" /> Webhook
-                failures
+                <WebhookIcon className="size-4 text-destructive" /> Төлбөрийн алдаа
               </CardTitle>
               <CardDescription>
                 Төлбөрийн callback/reconcile алдаа

@@ -40,16 +40,15 @@ export const OrderStatusBadge = ({ status }: { status: OrderStatus }) => (
   <Pill tone={ORDER_TONE[status]}>{orderStatusLabel[status]}</Pill>
 );
 
+export const PRODUCT_STATUS_LABEL: Record<ProductStatus, string> = { active: "Идэвхтэй", draft: "Ноорог", archived: "Архивласан" };
 const PRODUCT_TONE: Record<ProductStatus, Tone> = { active: "good", draft: "warn", archived: "neutral" };
 
 export const ProductStatusBadge = ({ status }: { status: ProductStatus }) => (
-  <Pill tone={PRODUCT_TONE[status]} className="capitalize">
-    {status}
-  </Pill>
+  <Pill tone={PRODUCT_TONE[status]}>{PRODUCT_STATUS_LABEL[status]}</Pill>
 );
 
 export function StockPill({ stock, threshold }: { stock: number; threshold: number }) {
-  if (stock === 0) return <Pill tone="bad">Out of stock</Pill>;
-  if (stock <= threshold) return <Pill tone="warn">Low stock</Pill>;
-  return <Pill tone="good">In stock</Pill>;
+  if (stock === 0) return <Pill tone="bad">Дууссан</Pill>;
+  if (stock <= threshold) return <Pill tone="warn">Цөөрсөн</Pill>;
+  return <Pill tone="good">Байгаа</Pill>;
 }

@@ -8,9 +8,10 @@ import { ArrowRightIcon, CameraIcon, SearchIcon, SparklesIcon } from "lucide-rea
 import { searchProducts } from "@/lib/catalog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn, formatPrice } from "@/lib/utils";
+import { GIFTS_UNDER_MNT } from "@/lib/config";
 import { useCatalog, useStore } from "./store";
 
-const POPULAR = ["Linen lamp", "Merino", "Stoneware", "Bouclé", "Travertine"];
+const POPULAR = ["Дэнлүү", "Мерино", "Ваар", "Букле", "Травертин"];
 
 const row =
   "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm outline-none data-active:bg-muted hover:bg-muted";
@@ -71,8 +72,8 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
           value={q}
           autoFocus={autoFocus}
           autoComplete="off"
-          placeholder="Search lamps, knitwear, vases…"
-          aria-label="Search products"
+          placeholder="Дэнлүү, сүлжмэл, ваар хайх…"
+          aria-label="Бараа хайх"
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-list`}
@@ -99,7 +100,7 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
         <Link
           href="/search/visual"
           onClick={done}
-          aria-label="Search with a photo"
+          aria-label="Зургаар хайх"
           className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "rounded-full")}
         >
           <CameraIcon />
@@ -110,7 +111,7 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
         <div
           id={`${id}-list`}
           role="listbox"
-          aria-label="Search suggestions"
+          aria-label="Хайлтын санал"
           className={cn(
             "space-y-4 p-2",
             !inline && "absolute top-full right-0 z-50 mt-2 w-[26rem] rounded-2xl border bg-popover shadow-xl shadow-foreground/5",
@@ -121,7 +122,7 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
             <>
               {productHits.length > 0 ? (
                 <div>
-                  <p className="px-2.5 pt-1 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Products</p>
+                  <p className="px-2.5 pt-1 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Бараа</p>
                   {productHits.map((p) => (
                     <Link key={p.slug} href={`/products/${p.slug}`} onClick={done} className={row} {...option()}>
                       <Image src={p.image} alt="" width={40} height={50} className="h-12.5 w-10 rounded-md bg-muted object-cover" />
@@ -135,13 +136,13 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
                 </div>
               ) : (
                 <div className="px-2.5 py-3 text-sm">
-                  <p className="font-medium">No pieces match “{term}”</p>
-                  <p className="mt-1 text-muted-foreground">Try a broader word, or describe what you’re after to the stylist.</p>
+                  <p className="font-medium">“{term}”-д тохирох бараа алга</p>
+                  <p className="mt-1 text-muted-foreground">Өөр үгээр хайх эсвэл юу хайж байгаагаа зөвлөхөд тайлбарлаарай.</p>
                 </div>
               )}
               {categoryHits.length > 0 && (
                 <div>
-                  <p className="px-2.5 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Categories</p>
+                  <p className="px-2.5 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Ангилал</p>
                   {categoryHits.map((c) => (
                     <Link key={c.slug} href={`/categories/${c.slug}`} onClick={done} className={row} {...option()}>
                       {c.name}
@@ -151,14 +152,14 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
                 </div>
               )}
               <Link href={`/products?q=${encodeURIComponent(term)}`} onClick={done} className={cn(row, "border-t pt-3 font-medium")} {...option()}>
-                See all results for “{term}”
+                “{term}” хайлтын бүх үр дүн
                 <ArrowRightIcon className="ml-auto size-4" />
               </Link>
             </>
           ) : (
             <>
               <div>
-                <p className="px-2.5 pt-1 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Popular searches</p>
+                <p className="px-2.5 pt-1 pb-2 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Түгээмэл хайлт</p>
                 <div className="flex flex-wrap gap-2 px-2.5">
                   {POPULAR.map((p) => (
                     <Link
@@ -179,8 +180,8 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
                     <CameraIcon className="size-4" />
                   </span>
                   <span>
-                    <span className="block font-medium">Search with a photo</span>
-                    <span className="block text-xs text-muted-foreground">Upload a room or a piece you love</span>
+                    <span className="block font-medium">Зургаар хайх</span>
+                    <span className="block text-xs text-muted-foreground">Өрөө эсвэл таалагдсан зүйлийнхээ зургийг оруулаарай</span>
                   </span>
                 </Link>
                 <button
@@ -196,8 +197,8 @@ export function SearchBox({ inline, autoFocus, onDone, className }: { inline?: b
                     <SparklesIcon className="size-4" />
                   </span>
                   <span>
-                    <span className="block font-medium">Ask the AI stylist</span>
-                    <span className="block text-xs text-muted-foreground">“A cozy gift for my sister under $100”</span>
+                    <span className="block font-medium">AI зөвлөхөөс асуух</span>
+                    <span className="block text-xs text-muted-foreground">“Эгчдээ {formatPrice(GIFTS_UNDER_MNT)}-өөс доош дулаахан бэлэг”</span>
                   </span>
                 </button>
               </div>

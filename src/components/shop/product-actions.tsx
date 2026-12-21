@@ -11,7 +11,7 @@ export function WishlistButton({ slug, className }: { slug: string; className?: 
     <button
       type="button"
       aria-pressed={saved}
-      aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+      aria-label={saved ? "Хадгалснаас хасах" : "Хадгалах"}
       onClick={() => toggleWishlist(slug)}
       className={cn(
         "z-10 grid size-9 place-items-center rounded-full bg-background/85 backdrop-blur transition-colors hover:bg-background",
@@ -38,7 +38,7 @@ export function CompareToggle({ slug, className }: { slug: string; className?: s
       )}
     >
       <ScaleIcon className="size-3.5" />
-      {on ? "Comparing" : "Compare"}
+      {on ? "Харьцуулж байна" : "Харьцуулах"}
     </button>
   );
 }

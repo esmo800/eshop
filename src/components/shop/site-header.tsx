@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { HeartIcon, MenuIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
+import { GIFTS_UNDER_MNT } from "@/lib/config";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo, STORE_NAME } from "./logo";
 import { SearchBox } from "./search-box";
@@ -11,10 +12,10 @@ import { getCatalog } from "@/server/catalog";
 import { AccountMenu, AccountMenuFallback, CartButton, MobileSearch } from "./header-actions";
 
 const NAV = [
-  { href: "/products", label: "Shop all" },
-  { href: "/products?sort=newest", label: "New in" },
-  { href: "/products?price=0-100", label: "Gifts under $100" },
-  { href: "/compare", label: "Compare" },
+  { href: "/products", label: "Бүх бараа" },
+  { href: "/products?sort=newest", label: "Шинэ" },
+  { href: `/products?price=0-${GIFTS_UNDER_MNT}`, label: `${formatPrice(GIFTS_UNDER_MNT)}-өөс доош бэлэг` },
+  { href: "/compare", label: "Харьцуулах" },
 ];
 
 // Links styled as buttons (Base UI <Button> would add button semantics to an <a>).
@@ -26,7 +27,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-18 max-w-7xl items-center gap-6 px-4 sm:px-6">
         <Sheet>
-          <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" />}>
+          <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Цэс нээх" />}>
             <MenuIcon />
           </SheetTrigger>
           <SheetContent side="left" className="overflow-y-auto p-6">
@@ -39,7 +40,7 @@ export async function SiteHeader() {
               ))}
             </nav>
             <div className="border-t pt-5">
-              <p className="text-[0.7rem] tracking-wider text-muted-foreground uppercase">Categories</p>
+              <p className="text-[0.7rem] tracking-wider text-muted-foreground uppercase">Ангилал</p>
               <nav className="mt-3 flex flex-col gap-3">
                 {categories.map((c) => (
                   <SheetClose key={c.slug} nativeButton={false} render={<Link href={`/categories/${c.slug}`} />}>
@@ -49,9 +50,9 @@ export async function SiteHeader() {
               </nav>
             </div>
             <nav className="mt-auto flex flex-col gap-3 border-t pt-5 text-muted-foreground">
-              <SheetClose nativeButton={false} render={<Link href="/account" />}>Account</SheetClose>
-              <SheetClose nativeButton={false} render={<Link href="/account/orders" />}>Orders</SheetClose>
-              <SheetClose nativeButton={false} render={<Link href="/wishlist" />}>Wishlist</SheetClose>
+              <SheetClose nativeButton={false} render={<Link href="/account" />}>Бүртгэл</SheetClose>
+              <SheetClose nativeButton={false} render={<Link href="/account/orders" />}>Захиалгууд</SheetClose>
+              <SheetClose nativeButton={false} render={<Link href="/wishlist" />}>Хадгалсан</SheetClose>
             </nav>
           </SheetContent>
         </Sheet>
@@ -70,7 +71,7 @@ export async function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-0.5 lg:ml-0">
           <MobileSearch />
-          <Link href="/wishlist" aria-label="Wishlist" className={cn(iconLink, "hidden sm:inline-flex")}>
+          <Link href="/wishlist" aria-label="Хадгалсан" className={cn(iconLink, "hidden sm:inline-flex")}>
             <HeartIcon />
           </Link>
           <Suspense fallback={<AccountMenuFallback />}>

@@ -2,7 +2,7 @@ import { Body, Button, Column, Container, Head, Heading, Hr, Html, Link, Preview
 import { addressLines, type AdminOrder } from "@/lib/catalog";
 import { formatDate, formatPrice } from "@/lib/utils";
 
-export type OrderEmailKind = "confirmation" | "shipped" | "delivered" | "refunded";
+export type OrderEmailKind = "confirmation" | "shipped" | "delivered" | "refunded" | "payment_refund_pending";
 
 const COPY: Record<OrderEmailKind, { subject: string; heading: string; intro: string }> = {
   confirmation: {
@@ -19,6 +19,12 @@ const COPY: Record<OrderEmailKind, { subject: string; heading: string; intro: st
     subject: "Your order was delivered",
     heading: "Your order has arrived",
     intro: "we hope you love it. If anything isn’t right, let us know and we’ll make it right.",
+  },
+  payment_refund_pending: {
+    subject: "Таны төлбөрийг буцаана",
+    heading: "Захиалгыг биелүүлэх боломжгүй боллоо",
+    intro:
+      "таны төлбөр захиалгын хугацаа дууссаны дараа орж ирсэн бөгөөд энэ хооронд бараа дууссан байна. Бид төлбөрийг тань бүрэн буцаана. Буцаалт хийх дансаа бидэнд имэйлээр эсвэл утсаар мэдэгдэнэ үү.",
   },
   refunded: {
     subject: "Your refund is on its way",

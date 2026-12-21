@@ -28,3 +28,9 @@ export type ShippingMethod = keyof typeof SHIPPING;
 export const FREE_SHIPPING_UB_MNT = 200_000;
 
 export const GIFTS_UNDER_MNT = 150_000;
+
+/**
+ * Fabricated copy (editorial testimonials, mock AI summaries) shows only when SHOW_SAMPLE_CONTENT=true, and always
+ * carries a "жишээ контент" label. Server-side only: the variable isn't exposed to the browser, so clients read false.
+ */
+export const showSampleContent = () => process.env.SHOW_SAMPLE_CONTENT === "true";

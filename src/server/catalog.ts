@@ -3,7 +3,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import * as s from "@/db/schema";
-import { searchProducts, type AdminProduct, type Catalog, type Category, type Variant } from "@/lib/catalog";
+import { searchProducts, searchTerms, type AdminProduct, type Catalog, type Category, type Variant } from "@/lib/catalog";
 
 // Every catalog read is cached under the "products" tag; admin writes and stock changes call updateTag("products").
 // ponytail: loads the whole catalog (4 small queries) and assembles it in JS; page/filter in SQL past ~1k products.
@@ -95,19 +95,30 @@ export async function getProduct(slug: string) {
   return (await getCatalog()).products.find((p) => p.slug === slug);
 }
 
-/** Postgres full-text hits first (ranked), then looser in-memory matches on category and color names. */
+/** Below this, a trigram match on the name is noise. Catches typos: "мэриносын" → "Мериносын…". */
+const FUZZY_MIN = 0.4;
+
+/**
+ * Postgres hits first, ranked, then looser in-memory matches on category and color names.
+ * Mongolian has no stemmer, so every word is matched as a prefix ("ваар" finds "ваарнууд") with the `simple`
+ * config, and pg_trgm adds typo-tolerant matches on the name.
+ */
 export async function searchCatalog(q: string) {
   "use cache";
   cacheTag("products");
   cacheLife("hours");
   const { products } = await getCatalog();
-  const query = sql`websearch_to_tsquery('english', ${q})`;
+  const words = searchTerms(q.slice(0, 100));
+  if (!words.length) return [];
+  const text = words.join(" ");
+  const query = sql`to_tsquery('simple', ${words.map((w) => `${w}:*`).join(" & ")})`;
+  const fuzzy = sql`word_similarity(${text}, lower(${s.products.name}))`;
   const hits = await db
     .select({ id: s.products.id })
     .from(s.products)
-    .where(sql`${s.products.status} = 'active' and ${s.products.searchTsv} @@ ${query}`)
-    .orderBy(sql`ts_rank(${s.products.searchTsv}, ${query}) desc`);
-  const ids = [...new Set([...hits.map((h) => h.id), ...searchProducts(q, products).map((p) => p.id)])];
+    .where(sql`${s.products.status} = 'active' and (${s.products.searchTsv} @@ ${query} or ${fuzzy} >= ${FUZZY_MIN})`)
+    .orderBy(sql`ts_rank(${s.products.searchTsv}, ${query}) desc`, sql`${fuzzy} desc`);
+  const ids = [...new Set([...hits.map((h) => h.id), ...searchProducts(text, products).map((p) => p.id)])];
   return ids.flatMap((id) => products.find((p) => p.id === id) ?? []);
 }
 

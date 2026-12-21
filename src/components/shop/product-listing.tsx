@@ -19,7 +19,7 @@ function parseFilters(sp: SearchParams): Filters {
   return {
     q: one(sp.q).trim(),
     categories: list(sp.category),
-    price: one(sp.price),
+    price: /^\d*-\d*$/.test(one(sp.price)) ? one(sp.price) : "",
     colors: list(sp.color),
     sizes: list(sp.size),
     rating: Number(one(sp.rating)) || 0,
@@ -87,9 +87,9 @@ export async function ProductListing({ searchParams, category }: { searchParams:
     ...filters.categories.map((v) => ({ label: categoryName(v), href: href((p) => p.delete("category", v)) })),
     ...(filters.price ? [{ label: PRICE_RANGES.find(([v]) => v === filters.price)?.[1] ?? filters.price, href: href((p) => p.delete("price")) }] : []),
     ...filters.colors.map((v) => ({ label: v, href: href((p) => p.delete("color", v)) })),
-    ...filters.sizes.map((v) => ({ label: `Size ${v}`, href: href((p) => p.delete("size", v)) })),
-    ...(filters.rating ? [{ label: `${filters.rating}★ & up`, href: href((p) => p.delete("rating")) }] : []),
-    ...(filters.inStock ? [{ label: "In stock", href: href((p) => p.delete("inStock")) }] : []),
+    ...filters.sizes.map((v) => ({ label: `Хэмжээ ${v}`, href: href((p) => p.delete("size", v)) })),
+    ...(filters.rating ? [{ label: `${filters.rating}★-оос дээш`, href: href((p) => p.delete("rating")) }] : []),
+    ...(filters.inStock ? [{ label: "Нөөцөд байгаа", href: href((p) => p.delete("inStock")) }] : []),
   ];
   const form = <FilterForm filters={filters} facets={facets} fixedCategory={!!category} />;
 
@@ -97,9 +97,9 @@ export async function ProductListing({ searchParams, category }: { searchParams:
     <>
       {!category && (
         <header className="mb-10 space-y-3">
-          <p className="text-xs tracking-[0.25em] text-muted-foreground uppercase">{filters.q ? "Search" : "The collection"}</p>
-          <h1 className="font-heading text-4xl tracking-tight sm:text-5xl">{filters.q ? <>Results for “{filters.q}”</> : "Shop all"}</h1>
-          {!filters.q && <p className="max-w-xl text-muted-foreground">Furniture, lighting, ceramics and knitwear, made slowly by people we know.</p>}
+          <p className="text-xs tracking-[0.25em] text-muted-foreground uppercase">{filters.q ? "Хайлт" : "Цуглуулга"}</p>
+          <h1 className="font-heading text-4xl tracking-tight sm:text-5xl">{filters.q ? <>“{filters.q}” хайлтын үр дүн</> : "Бүх бараа"}</h1>
+          {!filters.q && <p className="max-w-xl text-muted-foreground">Тавилга, гэрэлтүүлэг, шавар эдлэл, сүлжмэл. Бидний таньдаг урчуудын яаралгүй бүтээл.</p>}
         </header>
       )}
 
@@ -112,7 +112,7 @@ export async function ProductListing({ searchParams, category }: { searchParams:
               {form}
             </MobileFilters>
             <p className="hidden text-sm whitespace-nowrap text-muted-foreground sm:block">
-              {results.length} {results.length === 1 ? "piece" : "pieces"}
+              {results.length} бараа
             </p>
             <div className="ml-auto">
               <SortSelect value={filters.sort} />
@@ -123,13 +123,13 @@ export async function ProductListing({ searchParams, category }: { searchParams:
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {chips.map((c) => (
                 <Link key={c.label} href={c.href} scroll={false} className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs hover:bg-muted">
-                  <span className="sr-only">Remove filter:</span>
+                  <span className="sr-only">Шүүлтүүр хасах:</span>
                   {c.label}
                   <XIcon className="size-3" aria-hidden />
                 </Link>
               ))}
               <Link href={href((p) => ["category", "price", "color", "size", "rating", "inStock"].forEach((k) => p.delete(k)))} scroll={false} className="px-2 text-xs underline underline-offset-4">
-                Clear all
+                Бүгдийг арилгах
               </Link>
             </div>
           )}
@@ -142,30 +142,30 @@ export async function ProductListing({ searchParams, category }: { searchParams:
             </div>
           ) : (
             <div className="mt-8 rounded-2xl border border-dashed px-6 py-16 text-center">
-              <p className="font-heading text-2xl">Nothing matches just yet</p>
+              <p className="font-heading text-2xl">Тохирох бараа олдсонгүй</p>
               <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-                Try removing a filter, or tell our AI stylist what you’re looking for in your own words.
+                Шүүлтүүрээ багасгах эсвэл юу хайж байгаагаа AI зөвлөхөд өөрийнхөөрөө бичээрэй.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <AskStylistButton />
                 <Link href={category ? `/categories/${category}` : "/products"} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 rounded-full px-5")}>
-                  Clear filters
+                  Шүүлтүүр арилгах
                 </Link>
               </div>
             </div>
           )}
 
           {pages > 1 && (
-            <nav aria-label="Pagination" className="mt-14 flex items-center justify-center gap-1">
-              <PageLink href={href((p) => p.set("page", String(page - 1)))} disabled={page === 1} label="Previous page">
+            <nav aria-label="Хуудаслалт" className="mt-14 flex items-center justify-center gap-1">
+              <PageLink href={href((p) => p.set("page", String(page - 1)))} disabled={page === 1} label="Өмнөх хуудас">
                 <ChevronLeftIcon />
               </PageLink>
               {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-                <PageLink key={n} href={href((p) => p.set("page", String(n)))} current={n === page} label={`Page ${n}`}>
+                <PageLink key={n} href={href((p) => p.set("page", String(n)))} current={n === page} label={`${n}-р хуудас`}>
                   {n}
                 </PageLink>
               ))}
-              <PageLink href={href((p) => p.set("page", String(page + 1)))} disabled={page === pages} label="Next page">
+              <PageLink href={href((p) => p.set("page", String(page + 1)))} disabled={page === pages} label="Дараагийн хуудас">
                 <ChevronRightIcon />
               </PageLink>
             </nav>

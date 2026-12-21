@@ -7,14 +7,14 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
       <div className="relative hidden min-h-[40rem] overflow-hidden rounded-2xl bg-muted lg:block">
         <Image
           src="/images/l-cove-boucle-lounge-chair.jpg"
-          alt="A bouclé lounge chair beside a linen-draped window"
+          alt="Маалинган хөшигтэй цонхны дэргэдэх буклэ сандал"
           fill
           sizes="(min-width: 1280px) 600px, 50vw"
           className="object-cover"
           loading="eager"
         />
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/60 to-transparent p-10 pt-32 text-white">
-          <p className="max-w-sm font-heading text-3xl leading-tight italic">“Fewer, better things for the way you actually live.”</p>
+          <p className="max-w-sm font-heading text-3xl leading-tight italic">“Цөөн ч чанартай, таны амьдралд тохирох эд зүйлс.”</p>
         </div>
       </div>
       <div className="flex flex-col justify-center lg:py-10">
@@ -22,7 +22,7 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
           {children}
           <p className="mt-8 flex gap-3 rounded-xl bg-secondary p-4 text-xs leading-5 text-muted-foreground">
             <ShoppingBagIcon className="mt-0.5 size-4 shrink-0 text-caramel" />
-            You’ll need an account to check out. Anything already in your bag stays there when you sign in.
+            Худалдан авахын тулд бүртгэл шаардлагатай. Нэвтрэхэд таны сагсанд байгаа бараа хэвээр үлдэнэ.
           </p>
         </div>
       </div>

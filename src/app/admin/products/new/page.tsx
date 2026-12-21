@@ -4,14 +4,14 @@ import { ProductEditor } from "@/components/admin/product-editor";
 import { requireAdmin } from "@/lib/auth/server";
 import { getAllProducts } from "@/server/catalog";
 
-export const metadata: Metadata = { title: "New product" };
+export const metadata: Metadata = { title: "Шинэ бараа" };
 
 export default async function NewProductPage() {
   await requireAdmin();
   const { categories } = await getAllProducts();
   return (
     <>
-      <PageHeader title="New product" back={{ href: "/admin/products", label: "Products" }} />
+      <PageHeader title="Шинэ бараа" back={{ href: "/admin/products", label: "Бараа" }} />
       <ProductEditor categories={categories} />
     </>
   );

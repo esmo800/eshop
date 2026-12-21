@@ -15,6 +15,13 @@
       "when": 1797590675935,
       "tag": "0001_init",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797852552316,
+      "tag": "0002_refund_restock",
+      "breakpoints": true
     }
   ]
 }

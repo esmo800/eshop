@@ -11,12 +11,12 @@ import type { AdminOrder, OrderStatus } from "@/lib/catalog";
 import { formatDate, formatPrice } from "@/lib/utils";
 
 const TABS: { value: string; label: string; statuses?: OrderStatus[] }[] = [
-  { value: "all", label: "All" },
-  { value: "open", label: "Unfulfilled", statuses: ["pending", "paid", "processing"] },
-  { value: "shipped", label: "Shipped", statuses: ["shipped"] },
-  { value: "delivered", label: "Delivered", statuses: ["delivered"] },
-  { value: "refunded", label: "Refunded", statuses: ["refunded", "partially_refunded"] },
-  { value: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
+  { value: "all", label: "Бүгд" },
+  { value: "open", label: "Хүргэгдээгүй", statuses: ["pending", "paid", "processing"] },
+  { value: "shipped", label: "Хүргэлтэд", statuses: ["shipped"] },
+  { value: "delivered", label: "Хүргэгдсэн", statuses: ["delivered"] },
+  { value: "refunded", label: "Буцаагдсан", statuses: ["refunded", "partially_refunded"] },
+  { value: "cancelled", label: "Цуцлагдсан", statuses: ["cancelled"] },
 ];
 const inTab = (tab: string, s: OrderStatus) => TABS.find((t) => t.value === tab)?.statuses?.includes(s) ?? true;
 
@@ -48,7 +48,7 @@ export function OrdersTable({ orders: adminOrders }: { orders: AdminOrder[] }) {
         </Tabs>
         <div className="relative w-72 xl:ml-auto">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order #, customer or email" className="pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Захиалгын дугаар, нэр, имэйл" className="pl-8" />
         </div>
       </div>
 
@@ -56,12 +56,12 @@ export function OrdersTable({ orders: adminOrders }: { orders: AdminOrder[] }) {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="pl-4">Order</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Items</TableHead>
-              <TableHead className="pr-4 text-right">Total</TableHead>
+              <TableHead className="pl-4">Захиалга</TableHead>
+              <TableHead>Огноо</TableHead>
+              <TableHead>Хэрэглэгч</TableHead>
+              <TableHead>Төлөв</TableHead>
+              <TableHead className="text-right">Бараа</TableHead>
+              <TableHead className="pr-4 text-right">Дүн</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -94,7 +94,7 @@ export function OrdersTable({ orders: adminOrders }: { orders: AdminOrder[] }) {
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                  No orders match.
+                  Тохирох захиалга алга.
                 </TableCell>
               </TableRow>
             )}

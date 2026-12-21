@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { requireAdmin } from "@/lib/auth/server";
 import { getAllProducts } from "@/server/catalog";
 
-export const metadata: Metadata = { title: "Inventory" };
+export const metadata: Metadata = { title: "Нөөц" };
 
 export default async function InventoryPage() {
   await requireAdmin();
@@ -13,7 +13,7 @@ export default async function InventoryPage() {
   );
   return (
     <>
-      <PageHeader title="Inventory" description="Stock levels for every variant. Edit a number and tab away to save." />
+      <PageHeader title="Нөөц" description="Хувилбар бүрийн нөөц. Тоог өөрчлөөд талбараас гармагц хадгалагдана." />
       <div className="p-8">
         <InventoryTable rows={rows} />
       </div>

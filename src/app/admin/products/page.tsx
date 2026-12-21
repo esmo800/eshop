@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth/server";
 import { getAllProducts } from "@/server/catalog";
 
-export const metadata: Metadata = { title: "Products" };
+export const metadata: Metadata = { title: "Бараа" };
 
 export default async function ProductsPage() {
   await requireAdmin();
@@ -15,11 +15,11 @@ export default async function ProductsPage() {
   return (
     <>
       <PageHeader
-        title="Products"
-        description="Catalog, pricing and publishing status."
+        title="Бараа"
+        description="Каталог, үнэ, нийтлэлийн төлөв."
         actions={
           <Link href="/admin/products/new" className={buttonVariants()}>
-            <PlusIcon /> New product
+            <PlusIcon /> Шинэ бараа
           </Link>
         }
       />

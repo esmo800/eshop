@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { mockPaymentsAllowed } from "./verifymn/mode";
 
 // Validated once at server start (src/instrumentation.ts) and on first import, so a missing/invalid var fails
 // loudly instead of at the first payment. Never log values from here.
@@ -41,9 +42,9 @@ const schema = z
       if (!e.VERIFY_MN_CALLBACK_SECRET)
         ctx.addIssue({ code: "custom", path: ["VERIFY_MN_CALLBACK_SECRET"], message: "required when VERIFY_MN_MODE=live" });
     }
-    if (process.env.VERCEL_ENV === "production" && e.VERIFY_MN_MODE !== "live")
-      ctx.addIssue({ code: "custom", path: ["VERIFY_MN_MODE"], message: "mock mode is not allowed in production" });
-    if (process.env.VERCEL_ENV === "production" && !e.NEXT_PUBLIC_APP_URL.startsWith("https://"))
+    if (e.VERIFY_MN_MODE !== "live" && !mockPaymentsAllowed())
+      ctx.addIssue({ code: "custom", path: ["VERIFY_MN_MODE"], message: "must be live in production (mock needs ALLOW_MOCK_PAYMENTS=true, never on a production deploy)" });
+    if ((process.env.VERCEL_ENV === "production" || process.env.CONTEXT === "production") && !e.NEXT_PUBLIC_APP_URL.startsWith("https://"))
       ctx.addIssue({ code: "custom", path: ["NEXT_PUBLIC_APP_URL"], message: "must be https in production (QPay callbacks)" });
   });
 

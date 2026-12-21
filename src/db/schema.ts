@@ -239,8 +239,13 @@ export const orderItems = pgTable(
     imageUrl: text("image_url").notNull(),
     unitPriceMnt: integer("unit_price_mnt").notNull(),
     qty: integer("qty").notNull(),
+    restockedQty: integer("restocked_qty").notNull().default(0), // put back to stock by refunds; never more than qty
   },
-  (t) => [index("order_items_order_idx").on(t.orderId), index("order_items_product_idx").on(t.productId)],
+  (t) => [
+    index("order_items_order_idx").on(t.orderId),
+    index("order_items_product_idx").on(t.productId),
+    check("order_items_restocked_check", sql`${t.restockedQty} between 0 and ${t.qty}`),
+  ],
 );
 
 // Drives the customer timeline and the admin activity log.

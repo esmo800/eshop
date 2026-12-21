@@ -27,11 +27,11 @@ export type Facets = {
 };
 
 export const SORTS = [
-  ["featured", "Featured"],
-  ["newest", "Newest"],
-  ["price-asc", "Price: low to high"],
-  ["price-desc", "Price: high to low"],
-  ["rating", "Top rated"],
+  ["featured", "Онцлох"],
+  ["newest", "Шинэ"],
+  ["price-asc", "Үнэ: багаас их"],
+  ["price-desc", "Үнэ: ихээс бага"],
+  ["rating", "Үнэлгээ өндөр"],
 ] as const;
 
 const check = "size-4 shrink-0 rounded accent-primary";
@@ -79,7 +79,7 @@ export function FilterForm({ filters, facets, fixedCategory }: { filters: Filter
       {filters.sort !== "featured" && <input type="hidden" name="sort" value={filters.sort} />}
 
       {!fixedCategory && (
-        <Group title="Category">
+        <Group title="Ангилал">
           <div className="space-y-2.5">
             {facets.categories.map((c) => (
               <label key={c.slug} className="flex cursor-pointer items-center gap-2.5">
@@ -92,7 +92,7 @@ export function FilterForm({ filters, facets, fixedCategory }: { filters: Filter
         </Group>
       )}
 
-      <Group title="Price">
+      <Group title="Үнэ">
         <div className="space-y-2.5">
           {PRICE_RANGES.map(([value, label]) => (
             <label key={value} className="flex cursor-pointer items-center gap-2.5">
@@ -102,13 +102,13 @@ export function FilterForm({ filters, facets, fixedCategory }: { filters: Filter
           ))}
           <label className="flex cursor-pointer items-center gap-2.5 text-muted-foreground">
             <input type="radio" name="price" value="" defaultChecked={!filters.price} className={check} />
-            Any price
+            Бүх үнэ
           </label>
         </div>
       </Group>
 
       {facets.colors.length > 0 && (
-        <Group title="Color">
+        <Group title="Өнгө">
           <div className="flex flex-wrap gap-2">
             {facets.colors.map((c) => (
               <label key={c.name} title={c.name} className="cursor-pointer">
@@ -125,7 +125,7 @@ export function FilterForm({ filters, facets, fixedCategory }: { filters: Filter
       )}
 
       {facets.sizes.length > 0 && (
-        <Group title="Size">
+        <Group title="Хэмжээ">
           <div className="flex flex-wrap gap-2">
             {facets.sizes.map((s) => (
               <label key={s} className="cursor-pointer">
@@ -139,25 +139,25 @@ export function FilterForm({ filters, facets, fixedCategory }: { filters: Filter
         </Group>
       )}
 
-      <Group title="Rating">
+      <Group title="Үнэлгээ">
         <div className="space-y-2.5">
           {[4.8, 4.5].map((r) => (
             <label key={r} className="flex cursor-pointer items-center gap-2.5">
               <input type="radio" name="rating" value={r} defaultChecked={filters.rating === r} className={check} />
-              <StarIcon className="size-3.5 fill-caramel text-caramel" /> {r} & up
+              <StarIcon className="size-3.5 fill-caramel text-caramel" /> {r}-аас дээш
             </label>
           ))}
           <label className="flex cursor-pointer items-center gap-2.5 text-muted-foreground">
             <input type="radio" name="rating" value="" defaultChecked={!filters.rating} className={check} />
-            Any rating
+            Бүх үнэлгээ
           </label>
         </div>
       </Group>
 
-      <Group title="Availability">
+      <Group title="Нөөц">
         <label className="flex cursor-pointer items-center gap-2.5">
           <input type="checkbox" name="inStock" value="1" defaultChecked={filters.inStock} className={check} />
-          In stock only
+          Зөвхөн нөөцөд байгаа
         </label>
       </Group>
     </form>
@@ -169,16 +169,16 @@ export function MobileFilters({ count, active, children }: { count: number; acti
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={<Button variant="outline" className="h-10 rounded-full px-4 lg:hidden" />}>
-        <SlidersHorizontalIcon /> Filters {active > 0 && <span className="rounded-full bg-foreground px-1.5 text-[0.65rem] text-background">{active}</span>}
+        <SlidersHorizontalIcon /> Шүүлтүүр {active > 0 && <span className="rounded-full bg-foreground px-1.5 text-[0.65rem] text-background">{active}</span>}
       </SheetTrigger>
       <SheetContent side="left" className="w-full gap-0 sm:max-w-sm">
         <SheetHeader className="border-b px-6 py-5">
-          <SheetTitle className="font-heading text-2xl font-normal">Filters</SheetTitle>
+          <SheetTitle className="font-heading text-2xl font-normal">Шүүлтүүр</SheetTitle>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
         <SheetFooter className="border-t px-6 py-4">
           <Button size="lg" className="h-12 rounded-full" onClick={() => setOpen(false)}>
-            Show {count} {count === 1 ? "piece" : "pieces"}
+            {count} бараа харах
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -192,7 +192,7 @@ export function SortSelect({ value }: { value: string }) {
   const searchParams = useSearchParams();
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="hidden text-muted-foreground sm:inline">Sort by</span>
+      <span className="hidden text-muted-foreground sm:inline">Эрэмбэлэх</span>
       <select
         value={value}
         onChange={(e) => {

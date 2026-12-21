@@ -97,15 +97,20 @@ export type InventoryRow = Variant & { productId: number; productSlug: string; p
 export const orderNumber = (id: number) => `ORD-${id}`;
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
-  pending: "Pending",
-  paid: "Paid",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-  refunded: "Refunded",
-  partially_refunded: "Partially refunded",
+  pending: "Төлбөр хүлээгдэж буй",
+  paid: "Төлөгдсөн",
+  processing: "Бэлтгэж буй",
+  shipped: "Хүргэлтэд гарсан",
+  delivered: "Хүргэгдсэн",
+  cancelled: "Цуцлагдсан",
+  refunded: "Буцаагдсан",
+  partially_refunded: "Хэсэгчлэн буцаагдсан",
 };
+
+/** Search words: letters and digits only (Cyrillic included), so they are safe inside a tsquery. */
+export function searchTerms(q: string) {
+  return (q.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 8);
+}
 
 /** Instant client-side matching for the search box: every word must appear in name, category, description or a color. */
 export function searchProducts(q: string, pool: Product[]) {
@@ -126,21 +131,16 @@ export const variantOf = (p: Product, l: Omit<CartLine, "qty" | "slug">) =>
 /** Human-readable activity log for the admin order page, newest first. */
 export function activityOf(o: AdminOrder) {
   const msg: Record<OrderStatus, string> = {
-    pending: "Checkout started, awaiting payment",
-    paid: `Payment of ${formatPrice(o.totalMnt)} captured`,
-    processing: "Marked as processing",
-    shipped: o.carrier ? `Shipped via ${o.carrier} · ${o.trackingNumber}` : "Marked as shipped",
-    delivered: "Delivered",
-    cancelled: "Order cancelled, payment voided",
-    refunded: `Refunded ${formatPrice(o.refundedMnt)}`,
-    partially_refunded: `Refunded ${formatPrice(o.refundedMnt)} (partial)`,
+    pending: "Захиалга үүсч, төлбөр хүлээж байна",
+    paid: `QPay-ээр ${formatPrice(o.totalMnt)} төлөгдсөн`,
+    processing: "Бэлтгэж эхэлсэн",
+    shipped: o.carrier ? `${o.carrier}${o.trackingNumber ? ` · ${o.trackingNumber}` : ""}` : "Хүргэлтэд гарсан",
+    delivered: "Хүргэгдсэн",
+    cancelled: "Цуцлагдсан, нөөц буцсан",
+    refunded: "Бүрэн буцаагдсан",
+    partially_refunded: "Хэсэгчлэн буцаагдсан",
   };
-  const rows = o.events.flatMap((e) => {
-    const text = msg[e.status];
-    const row = { at: e.at, title: orderStatusLabel[e.status], actor: e.actor, text: e.note ? `${text}. ${e.note}` : text };
-    return e.status === "paid"
-      ? [row, { at: new Date(Date.parse(e.at) + 60_000).toISOString(), title: "Email", actor: "System", text: `Order confirmation sent to ${o.customer.email}` }]
-      : [row];
-  });
-  return rows.reverse();
+  return o.events
+    .map((e) => ({ at: e.at, title: orderStatusLabel[e.status], actor: e.actor, text: e.note ? `${msg[e.status]}. ${e.note}` : msg[e.status] }))
+    .reverse();
 }

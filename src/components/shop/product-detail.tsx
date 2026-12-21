@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { MinusIcon, PlayIcon, PlusIcon, RotateCcwIcon, SparklesIcon, TruckIcon } from "lucide-react";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LOW_STOCK, type Product } from "@/lib/catalog";
 import { cn, formatPrice } from "@/lib/utils";
+import { FREE_SHIPPING_UB_MNT, SHIPPING } from "@/lib/config";
 import { HlsVideo } from "./hls-video";
 import { CompareToggle, WishlistButton } from "./product-actions";
 import { Stars } from "./product-card";
@@ -20,14 +22,14 @@ function Gallery({ product, media }: { product: Product; media: Media[] }) {
 
   return (
     <div className="flex flex-col-reverse gap-3 md:flex-row md:gap-4 lg:sticky lg:top-24 lg:self-start">
-      <div className="flex gap-3 overflow-x-auto md:flex-col" role="tablist" aria-label="Product media">
+      <div className="flex gap-3 overflow-x-auto md:flex-col" role="tablist" aria-label="Барааны зураг, бичлэг">
         {media.map((m, i) => (
           <button
             key={m.src}
             type="button"
             role="tab"
             aria-selected={m === current}
-            aria-label={m.type === "video" ? "Play video" : `Image ${i + 1}`}
+            aria-label={m.type === "video" ? "Бичлэг тоглуулах" : `${i + 1}-р зураг`}
             onClick={() => setIndex(i)}
             className="relative h-24 w-19 shrink-0 overflow-hidden rounded-lg bg-muted ring-offset-2 ring-offset-background transition-opacity aria-selected:ring-2 aria-selected:ring-foreground not-aria-selected:opacity-70 hover:opacity-100"
           >
@@ -84,7 +86,7 @@ export function ProductHero({ product }: { product: Product }) {
         <a href="#reviews" className="mt-4 flex w-fit items-center gap-2 text-sm">
           <Stars rating={product.rating} />
           <span className="font-medium">{product.rating}</span>
-          <span className="text-muted-foreground underline-offset-4 hover:underline">{product.reviewCount} reviews</span>
+          <span className="text-muted-foreground underline-offset-4 hover:underline">{product.reviewCount} сэтгэгдэл</span>
         </a>
 
         <p className="mt-6 flex items-baseline gap-3">
@@ -92,7 +94,7 @@ export function ProductHero({ product }: { product: Product }) {
           {product.compareAtMnt && (
             <>
               <s className="text-muted-foreground">{formatPrice(product.compareAtMnt)}</s>
-              <span className="rounded-full bg-caramel/15 px-2.5 py-0.5 text-xs font-medium text-caramel">Save {savePct}%</span>
+              <span className="rounded-full bg-caramel/15 px-2.5 py-0.5 text-xs font-medium text-caramel">{savePct}% хямдрал</span>
             </>
           )}
         </p>
@@ -101,7 +103,7 @@ export function ProductHero({ product }: { product: Product }) {
         {product.colors && (
           <fieldset className="mt-8">
             <legend className="text-sm">
-              Color: <span className="text-muted-foreground">{color?.name}</span>
+              Өнгө: <span className="text-muted-foreground">{color?.name}</span>
             </legend>
             <div className="mt-3 flex gap-3">
               {product.colors.map((c) => (
@@ -123,7 +125,7 @@ export function ProductHero({ product }: { product: Product }) {
           <fieldset className="mt-7">
             <legend className="flex w-full justify-between text-sm">
               <span>
-                Size: <span className={cn("text-muted-foreground", sizeError && "text-destructive")}>{size ?? (sizeError ? "Please choose a size" : "Select")}</span>
+                Хэмжээ: <span className={cn("text-muted-foreground", sizeError && "text-destructive")}>{size ?? (sizeError ? "Хэмжээгээ сонгоно уу" : "Сонгох")}</span>
               </span>
             </legend>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -135,7 +137,7 @@ export function ProductHero({ product }: { product: Product }) {
                     type="button"
                     disabled={soldOut}
                     aria-pressed={s === size}
-                    aria-label={soldOut ? `${s}, sold out` : s}
+                    aria-label={soldOut ? `${s}, дууссан` : s}
                     onClick={() => {
                       setSize(s);
                       setSizeError(false);
@@ -150,52 +152,52 @@ export function ProductHero({ product }: { product: Product }) {
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">Fits true to size. Model is 5′9″ wearing S.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Хэмжээ стандартын дагуу. Загвар өмсөгч 175 см, S хэмжээ өмссөн.</p>
           </fieldset>
         )}
 
         <div className="mt-8 flex gap-3">
           <div className="flex h-12 items-center rounded-full border">
-            <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>
+            <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label="Тоо хасах" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>
               <MinusIcon />
             </Button>
             <span className="w-8 text-center tabular-nums" aria-live="polite">
               {qty}
             </span>
-            <Button variant="ghost" size="icon" className="mr-1 rounded-full" aria-label="Increase quantity" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}>
+            <Button variant="ghost" size="icon" className="mr-1 rounded-full" aria-label="Тоо нэмэх" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}>
               <PlusIcon />
             </Button>
           </div>
           <Button size="lg" className="h-12 flex-1 rounded-full text-base" onClick={add} disabled={product.stock === 0}>
-            {product.stock === 0 ? "Sold out" : `Add to bag · ${formatPrice(product.priceMnt * qty)}`}
+            {product.stock === 0 ? "Дууссан" : `Сагсанд нэмэх · ${formatPrice(product.priceMnt * qty)}`}
           </Button>
           <WishlistButton slug={product.slug} className="size-12 border bg-transparent" />
         </div>
 
         <p className="mt-4 flex items-center gap-2 text-sm">
           <span className={cn("size-2 rounded-full", product.stock <= LOW_STOCK ? "bg-caramel" : "bg-emerald-600")} />
-          {product.stock === 0 ? "Sold out" : product.stock <= LOW_STOCK ? `Only ${product.stock} left, order soon` : "In stock, ships in 1–2 business days"}
+          {product.stock === 0 ? "Дууссан" : product.stock <= LOW_STOCK ? `Ердөө ${product.stock} үлдсэн, яараарай` : "Нөөцөд байгаа, 1–2 ажлын өдөрт хүргэлтэд гарна"}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <CompareToggle slug={product.slug} className="h-9 border px-3.5 text-sm" />
           <button type="button" onClick={() => setChatOpen(true)} className="flex items-center gap-1.5 text-sm underline-offset-4 hover:underline">
-            <SparklesIcon className="size-4 text-caramel" /> Ask the stylist about this piece
+            <SparklesIcon className="size-4 text-caramel" /> Энэ барааны талаар зөвлөхөөс асуух
           </button>
         </div>
 
         <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border text-sm">
           <p className="flex items-center gap-2.5 bg-card p-4">
-            <TruckIcon className="size-4 shrink-0 text-caramel" /> Free shipping over $75
+            <TruckIcon className="size-4 shrink-0 text-caramel" /> УБ-д {formatPrice(FREE_SHIPPING_UB_MNT)}-өөс дээш үнэгүй хүргэлт
           </p>
           <p className="flex items-center gap-2.5 bg-card p-4">
-            <RotateCcwIcon className="size-4 shrink-0 text-caramel" /> Free 30-day returns
+            <RotateCcwIcon className="size-4 shrink-0 text-caramel" /> Хуулийн дагуу буцаалт
           </p>
         </div>
 
         <Accordion defaultValue={["details"]} className="mt-8">
           <AccordionItem value="details">
-            <AccordionTrigger className="text-base">Details</AccordionTrigger>
+            <AccordionTrigger className="text-base">Дэлгэрэнгүй</AccordionTrigger>
             <AccordionContent>
               <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
                 {product.highlights.map((h) => (
@@ -205,7 +207,7 @@ export function ProductHero({ product }: { product: Product }) {
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="specs">
-            <AccordionTrigger className="text-base">Specifications</AccordionTrigger>
+            <AccordionTrigger className="text-base">Үзүүлэлт</AccordionTrigger>
             <AccordionContent>
               <dl className="divide-y">
                 {product.specs.map(([label, value]) => (
@@ -218,10 +220,20 @@ export function ProductHero({ product }: { product: Product }) {
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="shipping">
-            <AccordionTrigger className="text-base">Shipping & returns</AccordionTrigger>
+            <AccordionTrigger className="text-base">Хүргэлт ба буцаалт</AccordionTrigger>
             <AccordionContent className="space-y-2 text-muted-foreground">
-              <p>Free standard shipping on orders over $75, otherwise $5.99. Orders ship within 1–2 business days from our Brooklyn studio.</p>
-              <p>Changed your mind? Return unused pieces within 30 days for a full refund. Return labels are free.</p>
+              <p>
+                Улаанбаатарт стандарт хүргэлт {formatPrice(SHIPPING.ub_standard.mnt)}, шуурхай хүргэлт {formatPrice(SHIPPING.ub_express.mnt)}, орон нутагт
+                {" "}{formatPrice(SHIPPING.rural.mnt)}. УБ-д {formatPrice(FREE_SHIPPING_UB_MNT)}-өөс дээш захиалгын стандарт хүргэлт үнэгүй. Захиалга
+                төлөгдсөнөөс хойш 1–2 ажлын өдөрт хүргэлтэд гарна.
+              </p>
+              <p>
+                Буцаалтын нөхцөлийг{" "}
+                <Link href="/legal/shipping-returns" className="underline underline-offset-4">
+                  хүргэлт ба буцаалтын бодлогоос
+                </Link>{" "}
+                үзнэ үү.
+              </p>
             </AccordionContent>
           </AccordionItem>
         </Accordion>

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { requireAdmin, requireUser } from "@/lib/auth/server";
@@ -113,7 +113,7 @@ const counted = sql`${s.orders.status} not in ('pending', 'cancelled')`;
 export async function getDashboard() {
   await requireAdmin();
   const since = new Date(Date.now() - 90 * DAY);
-  const [daily, top, recent, failures, catalog] = await Promise.all([
+  const [daily, top, recent, failures, catalog, alerts, needsRefund] = await Promise.all([
     db
       .select({
         day: sql<string>`to_char(${s.orders.createdAt} at time zone 'Asia/Ulaanbaatar', 'YYYY-MM-DD')`,
@@ -138,6 +138,19 @@ export async function getDashboard() {
     db.select().from(s.orders).orderBy(desc(s.orders.createdAt)).limit(6).then(hydrate),
     db.select().from(s.paymentEvents).where(isNotNull(s.paymentEvents.error)).orderBy(desc(s.paymentEvents.processedAt)).limit(5),
     getAllProducts(),
+    db
+      .select({ id: s.adminAlerts.id, code: s.adminAlerts.code, message: s.adminAlerts.message, orderId: s.adminAlerts.orderId, createdAt: s.adminAlerts.createdAt })
+      .from(s.adminAlerts)
+      .where(isNull(s.adminAlerts.resolvedAt))
+      .orderBy(desc(s.adminAlerts.createdAt))
+      .limit(20),
+    // Late payments that couldn't be fulfilled and aren't fully refunded yet: money we owe.
+    db
+      .select({ orderId: s.orders.id, amountMnt: s.payments.amountMnt, refundedMnt: s.orders.refundedMnt, paidAt: s.payments.paidAt })
+      .from(s.payments)
+      .innerJoin(s.orders, eq(s.orders.id, s.payments.orderId))
+      .where(and(eq(s.payments.status, "paid_needs_refund"), sql`${s.orders.refundedMnt} < ${s.payments.amountMnt}`))
+      .orderBy(asc(s.payments.paidAt)),
   ]);
 
   // Dense 90-day series (days without orders are zero), oldest first.
@@ -165,10 +178,10 @@ export async function getDashboard() {
   const cnt = [sum(last, "orders"), sum(prev, "orders")];
   const aov = [cnt[0] ? rev[0] / cnt[0] : 0, cnt[1] ? rev[1] / cnt[1] : 0];
   const kpis = [
-    { label: "Revenue", hint: "Last 30 days", value: formatPrice(rev[0]), delta: pct(rev[0], rev[1]) },
-    { label: "Orders", hint: "Last 30 days", value: cnt[0].toLocaleString("en-US"), delta: pct(cnt[0], cnt[1]) },
-    { label: "Avg. order value", hint: "Last 30 days", value: formatPrice(Math.round(aov[0])), delta: pct(aov[0], aov[1]) },
-    { label: "Low stock", hint: `Variants at or under ${LOW_STOCK}`, value: String(lowStock.length), delta: null },
+    { label: "Орлого (буцаалтыг хассан)", hint: "Сүүлийн 30 хоног", value: formatPrice(rev[0]), delta: pct(rev[0], rev[1]) },
+    { label: "Захиалга", hint: "Сүүлийн 30 хоног", value: cnt[0].toLocaleString("en-US"), delta: pct(cnt[0], cnt[1]) },
+    { label: "Дундаж захиалга", hint: "Сүүлийн 30 хоног", value: formatPrice(Math.round(aov[0])), delta: pct(aov[0], aov[1]) },
+    { label: "Нөөц багассан", hint: `${LOW_STOCK} ба түүнээс доош үлдсэн хувилбар`, value: String(lowStock.length), delta: null },
   ];
 
   return {
@@ -177,6 +190,40 @@ export async function getDashboard() {
     topProducts,
     lowStock,
     recentOrders: recent,
+    alerts: alerts.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() })),
+    needsRefund: needsRefund.map((r) => ({ orderId: r.orderId, number: orderNumber(r.orderId), owedMnt: r.amountMnt - r.refundedMnt, paidAt: r.paidAt?.toISOString() ?? null })),
     webhookFailures: failures.map((f) => ({ id: String(f.id), type: `${f.source} · ${f.type}${f.invoiceId ? ` · ${f.invoiceId}` : ""}`, error: f.error!, at: f.processedAt.toISOString() })),
   };
 }
+
+/** Admin order page: what the shopper-facing Order shape leaves out (line ids, restocks, money and receipts). */
+export async function getAdminOrderLedger(id: string) {
+  await requireAdmin();
+  const n = Number(id);
+  if (!Number.isSafeInteger(n)) return undefined;
+  const [order] = await db
+    .select({ ebarimtType: s.orders.ebarimtType, ebarimtRegNo: s.orders.ebarimtRegNo, ebarimtConsumerNo: s.orders.ebarimtConsumerNo, phone: s.orders.phone, shippingMethod: s.orders.shippingMethod })
+    .from(s.orders)
+    .where(eq(s.orders.id, n));
+  if (!order) return undefined;
+  const [lines, payments, refunds, receipts] = await Promise.all([
+    db
+      .select({ id: s.orderItems.id, name: s.orderItems.name, options: s.orderItems.options, qty: s.orderItems.qty, restockedQty: s.orderItems.restockedQty, unitPriceMnt: s.orderItems.unitPriceMnt })
+      .from(s.orderItems)
+      .where(eq(s.orderItems.orderId, n))
+      .orderBy(asc(s.orderItems.id)),
+    db
+      .select({ id: s.payments.id, status: s.payments.status, invoiceId: s.payments.invoiceId, amountMnt: s.payments.amountMnt, paidAt: s.payments.paidAt, error: s.payments.error })
+      .from(s.payments)
+      .where(eq(s.payments.orderId, n))
+      .orderBy(asc(s.payments.id)),
+    db.select().from(s.refunds).where(eq(s.refunds.orderId, n)).orderBy(asc(s.refunds.id)),
+    db
+      .select({ id: s.ebarimtReceipts.id, kind: s.ebarimtReceipts.kind, status: s.ebarimtReceipts.status, ddtd: s.ebarimtReceipts.ddtd, amountMnt: s.ebarimtReceipts.amountMnt, vatMnt: s.ebarimtReceipts.vatMnt, lottery: s.ebarimtReceipts.lottery, issuedAt: s.ebarimtReceipts.issuedAt, attempts: s.ebarimtReceipts.attempts, error: s.ebarimtReceipts.error, nextRetryAt: s.ebarimtReceipts.nextRetryAt })
+      .from(s.ebarimtReceipts)
+      .where(eq(s.ebarimtReceipts.orderId, n))
+      .orderBy(asc(s.ebarimtReceipts.id)),
+  ]);
+  return { ...order, lines, payments, refunds, receipts, needsRefund: payments.some((p) => p.status === "paid_needs_refund") };
+}
+export type AdminOrderLedger = NonNullable<Awaited<ReturnType<typeof getAdminOrderLedger>>>;

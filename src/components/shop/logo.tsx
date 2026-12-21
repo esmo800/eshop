@@ -15,7 +15,7 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" aria-label={`${STORE_NAME} home`} className={cn("flex items-center gap-2.5", className)}>
+    <Link href="/" aria-label={`${STORE_NAME} нүүр хуудас`} className={cn("flex items-center gap-2.5", className)}>
       <LogoMark className="size-8" />
       {/* Newsreader's capitals sit ~0.09em above the line box's middle; nudge them onto the mark's center. */}
       <span className="translate-y-[0.09em] font-heading text-2xl leading-none font-medium tracking-tight">{STORE_NAME}</span>

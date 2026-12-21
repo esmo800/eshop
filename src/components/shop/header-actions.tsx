@@ -22,11 +22,11 @@ export function MobileSearch() {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button variant="ghost" size="icon" className="lg:hidden" aria-label="Search" />}>
+      <SheetTrigger render={<Button variant="ghost" size="icon" className="lg:hidden" aria-label="Хайх" />}>
         <SearchIcon />
       </SheetTrigger>
       <SheetContent side="top" className="max-h-[85svh] overflow-y-auto p-4 pt-12">
-        <SheetTitle className="sr-only">Search</SheetTitle>
+        <SheetTitle className="sr-only">Хайх</SheetTitle>
         <SearchBox inline autoFocus onDone={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
@@ -36,7 +36,7 @@ export function MobileSearch() {
 /** Placeholder while the session streams in (the header itself is static). */
 export function AccountMenuFallback() {
   return (
-    <Button variant="ghost" size="icon" aria-label="Account" disabled>
+    <Button variant="ghost" size="icon" aria-label="Бүртгэл" disabled>
       <UserIcon />
     </Button>
   );
@@ -45,14 +45,14 @@ export function AccountMenuFallback() {
 export function AccountMenu({ user }: { user: SessionUser | null }) {
   if (!user) {
     return (
-      <Link href="/auth/sign-in" aria-label="Sign in" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+      <Link href="/auth/sign-in" aria-label="Нэвтрэх" className={buttonVariants({ variant: "ghost", size: "icon" })}>
         <UserIcon />
       </Link>
     );
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Account menu" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Бүртгэлийн цэс" />}>
         <UserIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-60 p-1.5">
@@ -65,22 +65,22 @@ export function AccountMenu({ user }: { user: SessionUser | null }) {
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuLinkItem render={<Link href="/account" />}>
-          <UserIcon /> Account
+          <UserIcon /> Бүртгэл
         </DropdownMenuLinkItem>
         <DropdownMenuLinkItem render={<Link href="/account/orders" />}>
-          <PackageIcon /> Orders
+          <PackageIcon /> Захиалгууд
         </DropdownMenuLinkItem>
         <DropdownMenuLinkItem render={<Link href="/wishlist" />}>
-          <HeartIcon /> Wishlist
+          <HeartIcon /> Хадгалсан
         </DropdownMenuLinkItem>
         {user.role === "admin" && (
           <DropdownMenuLinkItem render={<Link href="/admin" />}>
-            <LayoutDashboardIcon /> Admin dashboard
+            <LayoutDashboardIcon /> Админ самбар
           </DropdownMenuLinkItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={signOut}>
-          <LogOutIcon /> Sign out
+          <LogOutIcon /> Гарах
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -91,7 +91,7 @@ export function CartButton() {
   const { setCartOpen } = useStore();
   const { count } = useCartDetails();
   return (
-    <Button variant="ghost" size="icon" className="relative" aria-label={`Open bag, ${count} items`} onClick={() => setCartOpen(true)}>
+    <Button variant="ghost" size="icon" className="relative" aria-label={`Сагс нээх, ${count} бараа`} onClick={() => setCartOpen(true)}>
       <ShoppingBagIcon />
       {count > 0 && (
         <span className="absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-primary text-[0.6rem] font-semibold text-primary-foreground">

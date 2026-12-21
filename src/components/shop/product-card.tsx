@@ -7,7 +7,7 @@ import { CompareToggle, WishlistButton } from "./product-actions";
 
 /** `eager` for cards in the first visible row (they are often the LCP). */
 export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw", eager }: { product: Product; sizes?: string; eager?: boolean }) {
-  const badge = product.compareAtMnt ? "Sale" : product.isNew ? "New" : null;
+  const badge = product.compareAtMnt ? "Хямдрал" : product.isNew ? "Шинэ" : null;
   return (
     <article className="group relative">
       <div className="relative aspect-4/5 overflow-hidden rounded-xl bg-muted">
@@ -44,7 +44,7 @@ export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw",
         </div>
         <p className="mt-0.5 flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
           <StarIcon className="size-3.5 fill-caramel text-caramel" aria-hidden />
-          <span className="sr-only">Rated</span>
+          <span className="sr-only">Үнэлгээ</span>
           {product.rating}
         </p>
       </div>
@@ -54,11 +54,11 @@ export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw",
           {product.compareAtMnt && <s className="text-muted-foreground">{formatPrice(product.compareAtMnt)}</s>}
         </p>
         {product.stock <= LOW_STOCK ? (
-          <span className="text-xs text-caramel">{product.stock === 0 ? "Sold out" : `Only ${product.stock} left`}</span>
+          <span className="text-xs text-caramel">{product.stock === 0 ? "Дууссан" : `Ердөө ${product.stock} үлдсэн`}</span>
         ) : (
           product.colors &&
           product.colors.length > 1 && (
-            <span className="flex gap-1" aria-label={`${product.colors.length} colors`}>
+            <span className="flex gap-1" aria-label={`${product.colors.length} өнгө`}>
               {product.colors.map((c) => (
                 <span key={c.name} className="size-3 rounded-full ring-1 ring-border" style={{ background: c.hex }} />
               ))}
@@ -72,7 +72,7 @@ export function ProductCard({ product, sizes = "(min-width: 1024px) 25vw, 50vw",
 
 export function Stars({ rating, className }: { rating: number; className?: string }) {
   return (
-    <span className={cn("flex gap-0.5", className)} role="img" aria-label={`${rating} out of 5 stars`}>
+    <span className={cn("flex gap-0.5", className)} role="img" aria-label={`5-аас ${rating} од`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <StarIcon key={i} className={cn("size-3.5 text-caramel", i <= Math.round(rating) ? "fill-caramel" : "fill-transparent opacity-40")} />
       ))}

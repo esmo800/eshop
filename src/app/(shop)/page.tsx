@@ -19,32 +19,35 @@ import { ProductCard } from "@/components/shop/product-card";
 import { Eyebrow, SectionHeading } from "@/components/shop/section-heading";
 import { getCatalog } from "@/server/catalog";
 import { cn, formatPrice } from "@/lib/utils";
+import { FREE_SHIPPING_UB_MNT, GIFTS_UNDER_MNT, showSampleContent } from "@/lib/config";
 
 const PERKS = [
-  { icon: TruckIcon, title: "Free shipping", text: "On orders over $75" },
-  { icon: ShieldCheckIcon, title: "Secure checkout", text: "QPay-ээр (Verify.MN)" },
-  { icon: RotateCcwIcon, title: "Easy returns", text: "Within 30 days" },
-  { icon: SparklesIcon, title: "AI stylist", text: "Ask it anything" },
+  { icon: TruckIcon, title: "Үнэгүй хүргэлт", text: `УБ-д ${formatPrice(FREE_SHIPPING_UB_MNT)}-өөс дээш` },
+  { icon: ShieldCheckIcon, title: "Найдвартай төлбөр", text: "QPay-ээр (Verify.MN)" },
+  { icon: RotateCcwIcon, title: "Буцаалт", text: "Хуулийн дагуу" },
+  { icon: SparklesIcon, title: "AI зөвлөх", text: "Юу ч асууж болно" },
 ];
 
 const AI_FEATURES = [
-  { icon: MessageCircleIcon, title: "Ask in plain words", text: "“A cozy gift under $100” works better than any filter." },
-  { icon: CameraIcon, title: "Search with a photo", text: "Snap something you love and we’ll find pieces in the same spirit." },
-  { icon: ScaleIcon, title: "Compare side by side", text: "Pick up to four pieces and get a clear verdict on which suits you." },
+  { icon: MessageCircleIcon, title: "Энгийн үгээр асуу", text: `“${formatPrice(GIFTS_UNDER_MNT)}-өөс доош дулаахан бэлэг” гэж бичих нь шүүлтүүрээс илүү үр дүнтэй.` },
+  { icon: CameraIcon, title: "Зургаар хайх", text: "Таалагдсан зүйлийнхээ зургийг оруулбал ижил төрлийн барааг олж өгнө." },
+  { icon: ScaleIcon, title: "Зэрэгцүүлж харьцуулах", text: "Дөрөв хүртэлх бараа сонгоод аль нь танд тохирохыг тодорхой харна." },
 ];
 
-// Editorial testimonials (curated copy, not pulled from the reviews table).
+// Sample testimonials: written by us, not by customers and not from the reviews table. Shown only with
+// SHOW_SAMPLE_CONTENT=true and always labelled as sample content (keep it off in production).
 const TESTIMONIALS = [
-  { name: "Amelia R.", place: "Brooklyn, NY", product: "Dune Stoneware Vase", quote: "Even better in person. The glaze has a soft speckle that catches the morning light." },
-  { name: "Marcus T.", place: "Austin, TX", product: "Pleated Linen Table Lamp", quote: "I asked the assistant for a reading lamp under $200 and it found this in seconds. Beautifully packed, too." },
-  { name: "Priya S.", place: "Portland, OR", product: "Merino Crew Sweater", quote: "The softest sweater I own. I bought the oat and went back for a second one a week later." },
+  { name: "Ану Б.", place: "Улаанбаатар", product: "Дюн шавар ваар", quote: "Бодит байдал дээр бүр ч гоё. Паалангийн зөөлөн цэгүүд өглөөний гэрэлд гялалзана." },
+  { name: "Тэмүүлэн Г.", place: "Дархан", product: "Хуниастай маалинган дэнлүү", quote: "Зөвлөхөөс уншихад тохиромжтой гэрэл асуухад хэдхэн секундэд оллоо. Савлагаа нь ч гоё." },
+  { name: "Сарнай Д.", place: "Эрдэнэт", product: "Мерино свитер", quote: "Миний хамгийн зөөлөн цамц. Нэгийг аваад, долоо хоногийн дараа дахиад нэгийг авсан." },
 ];
 
 export default async function Home() {
   const { products, categories } = await getCatalog();
   const featuredProducts = products.slice(0, 4);
   const heroProduct = products.find((p) => p.slug === "pleated-linen-table-lamp") ?? products[0]; // the pleated lamp is in the hero photo
-  const giftPicks = products.filter((p) => p.priceMnt < 10000).slice(0, 4);
+  const giftPicks = products.filter((p) => p.priceMnt < GIFTS_UNDER_MNT).slice(0, 2);
+  const showSamples = showSampleContent();
   return (
     <div className="space-y-24 md:space-y-32">
       {/* Hero + perks: the perks card overlaps the bottom edge of the full-bleed photo */}
@@ -52,12 +55,12 @@ export default async function Home() {
         <HeroScroll src="/videos/hero-day-night.mp4" poster="/videos/hero-day-night-poster.jpg">
           <div className="relative mx-auto flex w-full max-w-7xl items-start px-4 pt-32 transition-colors duration-700 group-data-night/hero:text-background sm:px-6 md:items-center md:pt-18">
             <div className="max-w-xl space-y-8">
-              <Eyebrow className="text-current opacity-75">The Winter Edit · 2026</Eyebrow>
+              <Eyebrow className="text-current opacity-75">Өвлийн шилмэл · 2026</Eyebrow>
               <h1 className="font-heading text-5xl leading-[1.02] font-medium tracking-tight text-balance sm:text-6xl lg:text-7xl">
-                Considered goods for <em className="font-normal text-caramel">everyday</em> living.
+                <em className="font-normal text-caramel">Өдөр тутмын</em> амьдралд зориулсан шилмэл эд зүйлс.
               </h1>
               <p className="max-w-md text-lg text-pretty opacity-75">
-                Furniture, ceramics, textiles and knitwear, chosen slowly and made to be lived with for years.
+                Тавилга, шавар эдлэл, нэхмэл, сүлжмэл. Удаан бодож сонгосон, олон жил хэрэглэхээр хийгдсэн.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -69,13 +72,13 @@ export default async function Home() {
                     "transition-colors duration-700 group-data-night/hero:bg-background group-data-night/hero:text-foreground",
                   )}
                 >
-                  Shop the collection <ArrowRightIcon data-icon="inline-end" />
+                  Цуглуулга үзэх <ArrowRightIcon data-icon="inline-end" />
                 </Link>
                 <Link
                   href="#assistant"
                   className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 rounded-full bg-background/70 px-6 text-foreground backdrop-blur")}
                 >
-                  <SparklesIcon data-icon="inline-start" /> Ask the AI stylist
+                  <SparklesIcon data-icon="inline-start" /> AI зөвлөхөөс асуух
                 </Link>
               </div>
             </div>
@@ -92,7 +95,7 @@ export default async function Home() {
                     <Image src={heroProduct.image} alt="" fill sizes="56px" className="object-cover" />
                   </span>
                   <span className="text-sm">
-                    <span className="block text-[0.65rem] tracking-[0.2em] text-muted-foreground uppercase">In this room</span>
+                    <span className="block text-[0.65rem] tracking-[0.2em] text-muted-foreground uppercase">Энэ өрөөнд</span>
                     <span className="block font-medium">{heroProduct.name}</span>
                     <span className="text-muted-foreground">{formatPrice(heroProduct.priceMnt)}</span>
                   </span>
@@ -123,7 +126,7 @@ export default async function Home() {
 
       {/* Categories */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeading eyebrow="Browse" title="Shop by category" href="/products" cta="View all" />
+        <SectionHeading eyebrow="Ангилал" title="Ангиллаар үзэх" href="/products" cta="Бүгдийг үзэх" />
         <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {categories.map((c) => (
             <Link key={c.slug} href={`/categories/${c.slug}`} className="group">
@@ -137,7 +140,7 @@ export default async function Home() {
                 />
               </div>
               <p className="mt-3 font-medium">{c.name}</p>
-              <p className="text-xs text-muted-foreground">{c.count} pieces</p>
+              <p className="text-xs text-muted-foreground">{c.count} бараа</p>
             </Link>
           ))}
         </div>
@@ -145,7 +148,7 @@ export default async function Home() {
 
       {/* Featured */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeading eyebrow="Curated" title="Featured collection" href="/products" cta="Shop all" />
+        <SectionHeading eyebrow="Шилмэл" title="Онцлох цуглуулга" href="/products" cta="Бүгдийг үзэх" />
         <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
           {featuredProducts.map((p) => (
             <ProductCard key={p.slug} product={p} />
@@ -157,22 +160,22 @@ export default async function Home() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="grid overflow-hidden rounded-3xl bg-secondary md:grid-cols-2">
           <div className="flex flex-col items-start justify-center gap-6 p-8 sm:p-12 lg:p-16">
-            <Eyebrow>Holiday · Limited time</Eyebrow>
+            <Eyebrow>Баярын бэлэг</Eyebrow>
             <h2 className="font-heading text-5xl leading-none font-medium tracking-tight lg:text-6xl">
-              The Gift <em className="font-normal">Edit</em>
+              Бэлгийн <em className="font-normal">сонголт</em>
             </h2>
             <p className="max-w-sm text-pretty text-muted-foreground">
-              Thoughtful pieces under $100, with free shipping over $75. Order by December 18 for delivery before the
-              holidays.
+              {formatPrice(GIFTS_UNDER_MNT)}-өөс доош үнэтэй, сэтгэлтэй бэлгүүд. Улаанбаатарт {formatPrice(FREE_SHIPPING_UB_MNT)}-өөс
+              дээш захиалгыг үнэгүй хүргэнэ.
             </p>
-            <Link href="/products?price=0-100" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-7")}>
-              Shop gifts under $100 <ArrowRightIcon data-icon="inline-end" />
+            <Link href={`/products?price=0-${GIFTS_UNDER_MNT}`} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-7")}>
+              {formatPrice(GIFTS_UNDER_MNT)}-өөс доош бэлэг <ArrowRightIcon data-icon="inline-end" />
             </Link>
           </div>
           <div className="relative min-h-72">
             <Image
               src="/images/gift-edit.jpg"
-              alt="A wrapped gift with a stoneware mug, candle and merino scarf"
+              alt="Шавар аяга, лаа, мериносын ороолттой боосон бэлэг"
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
               className="object-cover"
@@ -185,13 +188,13 @@ export default async function Home() {
       {/* AI assistant teaser */}
       <section id="assistant" className="mx-auto grid max-w-7xl scroll-mt-28 items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20">
         <div className="space-y-8">
-          <Eyebrow>Meet your AI stylist</Eyebrow>
+          <Eyebrow>Таны AI зөвлөх</Eyebrow>
           <h2 className="font-heading text-4xl leading-[1.05] font-medium tracking-tight text-balance sm:text-5xl">
-            Shopping, with a <em className="font-normal text-caramel">little</em> help.
+            Худалдан авалт, <em className="font-normal text-caramel">жаахан</em> тусламжтай.
           </h2>
           <p className="max-w-md text-lg text-pretty text-muted-foreground">
-            Describe what you’re after in your own words. The assistant searches the whole collection and only suggests
-            what’s in stock and within budget.
+            Юу хайж байгаагаа өөрийнхөөрөө бичээрэй. Зөвлөх бүх цуглуулгаас хайж, зөвхөн нөөцөд байгаа, таны төсөвт
+            багтах барааг санал болгоно.
           </p>
           <ul className="space-y-6">
             {AI_FEATURES.map(({ icon: Icon, title, text }) => (
@@ -215,19 +218,19 @@ export default async function Home() {
               <LogoMark className="size-5" />
             </span>
             <span>
-              <span className="block text-sm font-medium">Maison Assistant</span>
+              <span className="block text-sm font-medium">Maison зөвлөх</span>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-emerald-500" /> Online
+                <span className="size-1.5 rounded-full bg-emerald-500" /> Онлайн
               </span>
             </span>
           </div>
           <div className="space-y-4 p-5">
             <p className="ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm text-primary-foreground">
-              I need a gift for my sister, under $100. She loves cozy things.
+              Эгчдээ {formatPrice(GIFTS_UNDER_MNT)}-өөс доош бэлэг хэрэгтэй байна. Тэр дулаахан зүйлд дуртай.
             </p>
             <div className="max-w-[92%] space-y-3">
               <p className="w-fit rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm">
-                Lovely! Here are two cozy, in-stock picks under $100:
+                Гоё санаа! Нөөцөд байгаа, {formatPrice(GIFTS_UNDER_MNT)}-өөс доош хоёр дулаахан сонголт:
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {giftPicks.map((p) => (
@@ -253,7 +256,7 @@ export default async function Home() {
             aria-hidden
             className="m-3 mt-0 flex items-center gap-3 rounded-full border bg-background py-1.5 pr-1.5 pl-4 text-sm text-muted-foreground"
           >
-            Ask for a gift, a budget, a vibe…
+            Бэлэг, төсөв, хэв маягаа асуугаарай…
             <CameraIcon className="ml-auto size-4" />
             <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
               <ArrowUpIcon className="size-4" />
@@ -262,13 +265,14 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Reviews */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeading eyebrow="4.9 average · 2,300+ verified reviews" title="Loved in real homes" />
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
+      {/* Sample testimonials (see TESTIMONIALS) */}
+      {showSamples && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6">
+          <SectionHeading eyebrow="Жишээ контент · бодит сэтгэгдэл биш" title="Гэр орныг дулаацуулсан эд зүйлс" />
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
           {TESTIMONIALS.map((r) => (
             <figure key={r.name} className="flex flex-col gap-6 rounded-2xl border bg-card p-7">
-              <div className="flex gap-0.5" role="img" aria-label="5 out of 5 stars">
+              <div className="flex gap-0.5" role="img" aria-label="5-аас 5 од">
                 {Array.from({ length: 5 }, (_, i) => (
                   <StarIcon key={i} className="size-4 fill-caramel text-caramel" />
                 ))}
@@ -281,14 +285,15 @@ export default async function Home() {
                 <span>
                   <span className="block font-medium">{r.name}</span>
                   <span className="block text-xs text-muted-foreground">
-                    Verified buyer · {r.product}
+                    {r.place} · {r.product}
                   </span>
                 </span>
               </figcaption>
             </figure>
           ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

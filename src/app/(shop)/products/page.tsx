@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ListingSkeleton, ProductListing } from "@/components/shop/product-listing";
 
-export const metadata: Metadata = { title: "Shop all" };
+export const metadata: Metadata = {
+  title: "Бүх бараа",
+  description: "Тавилга, гэрэлтүүлэг, шавар эдлэл, нэхмэл, сүлжмэл, хувцас. Үнэ ₮-өөр, НӨАТ багтсан.",
+  alternates: { canonical: "/products" },
+};
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (

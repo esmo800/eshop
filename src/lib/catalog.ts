@@ -97,15 +97,20 @@ export type InventoryRow = Variant & { productId: number; productSlug: string; p
 export const orderNumber = (id: number) => `ORD-${id}`;
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
-  pending: "Pending",
-  paid: "Paid",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-  refunded: "Refunded",
-  partially_refunded: "Partially refunded",
+  pending: "Төлбөр хүлээгдэж буй",
+  paid: "Төлөгдсөн",
+  processing: "Бэлтгэж буй",
+  shipped: "Хүргэлтэд гарсан",
+  delivered: "Хүргэгдсэн",
+  cancelled: "Цуцлагдсан",
+  refunded: "Буцаагдсан",
+  partially_refunded: "Хэсэгчлэн буцаагдсан",
 };
+
+/** Search words: letters and digits only (Cyrillic included), so they are safe inside a tsquery. */
+export function searchTerms(q: string) {
+  return (q.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 8);
+}
 
 /** Instant client-side matching for the search box: every word must appear in name, category, description or a color. */
 export function searchProducts(q: string, pool: Product[]) {

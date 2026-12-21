@@ -14,7 +14,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/categories/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const category = (await getCatalog()).categories.find((c) => c.slug === slug);
-  return { title: category?.name, description: category?.blurb };
+  return category ? { title: category.name, description: category.blurb, alternates: { canonical: `/categories/${category.slug}` } } : {};
 }
 
 export default function CategoryPage({ params, searchParams }: PageProps<"/categories/[slug]">) {
@@ -37,15 +37,15 @@ async function CategoryContent({ params, searchParams }: Pick<PageProps<"/catego
         <Image src={category.image} alt="" fill preload sizes="100vw" className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-linear-to-r from-background/90 via-background/60 to-transparent" />
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
-          <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
+          <nav aria-label="Замын заагч" className="text-xs text-muted-foreground">
             <Link href="/products" className="hover:text-foreground">
-              Shop
+              Дэлгүүр
             </Link>{" "}
             / <span className="text-foreground">{category.name}</span>
           </nav>
           <h1 className="mt-4 font-heading text-5xl tracking-tight md:text-6xl">{category.name}</h1>
           <p className="mt-4 max-w-md text-muted-foreground">{category.blurb}</p>
-          <nav className="mt-8 flex flex-wrap gap-2" aria-label="Other categories">
+          <nav className="mt-8 flex flex-wrap gap-2" aria-label="Бусад ангилал">
             {categories.map((c) => (
               <Link
                 key={c.slug}

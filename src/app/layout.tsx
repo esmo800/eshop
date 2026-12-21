@@ -13,7 +13,8 @@ const serif = Literata({ variable: "--font-serif", subsets: ["latin", "cyrillic"
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: { default: STORE_NAME, template: `%s · ${STORE_NAME}` },
-  description: "Thoughtfully chosen goods for everyday living.",
+  description: "Өдөр тутмын амьдралд зориулсан шилмэл тавилга, шавар эдлэл, нэхмэл, сүлжмэл. Үнэ ₮-өөр, QPay-ээр төлнө.",
+  openGraph: { siteName: STORE_NAME, locale: "mn_MN", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="mn" className={`${sans.variable} ${mono.variable} ${serif.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <TooltipProvider>{children}</TooltipProvider>
-        <Toaster position="bottom-center" />
+        <Toaster position="bottom-center" containerAriaLabel="Мэдэгдэл" />
       </body>
     </html>
   );
